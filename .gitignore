@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 기능 확인용 별도 서버의 빌드 산출물
+/.next-e2e/
