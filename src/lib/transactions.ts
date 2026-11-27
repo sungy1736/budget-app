@@ -45,7 +45,14 @@ export type Suggestions = {
   fundRoutes: string[];
 };
 
-export async function getTransaction(id: number): Promise<TransactionDetail | null> {
+// 이 파일의 거래 조회는 모두 userId를 받아 user_id 조건과 함께 실행한다.
+// userId는 화면에서 받지 않고, 로그인 세션(requireUser)에서 얻은 값만 넘겨야 한다.
+
+/** 내 거래 한 건. 없거나 다른 사용자의 거래면 null. */
+export async function getTransaction(
+  id: number,
+  userId: string,
+): Promise<TransactionDetail | null> {
   const { rows } = await getDb().query<TransactionDetail>(
     `SELECT id,
             type,
@@ -57,8 +64,8 @@ export async function getTransaction(id: number): Promise<TransactionDetail | nu
             account,
             fund_route AS "fundRoute"
        FROM transactions
-      WHERE id = $1`,
-    [id],
+      WHERE id = $1 AND user_id = $2`,
+    [id, userId],
   );
   return rows[0] ?? null;
 }
@@ -73,23 +80,25 @@ export async function listCategories(): Promise<Category[]> {
 }
 
 /** 이전에 입력한 계좌·자금행방을 자주 쓴 순서로 가져온다. */
-export async function listSuggestions(): Promise<Suggestions> {
+export async function listSuggestions(userId: string): Promise<Suggestions> {
   const [accounts, fundRoutes] = await Promise.all([
     getDb().query<{ value: string }>(
       `SELECT account AS value
          FROM transactions
-        WHERE account <> ''
+        WHERE user_id = $1 AND account <> ''
         GROUP BY account
         ORDER BY count(*) DESC, account
         LIMIT 30`,
+      [userId],
     ),
     getDb().query<{ value: string }>(
       `SELECT fund_route AS value
          FROM transactions
-        WHERE fund_route <> ''
+        WHERE user_id = $1 AND fund_route <> ''
         GROUP BY fund_route
         ORDER BY count(*) DESC, fund_route
         LIMIT 30`,
+      [userId],
     ),
   ]);
   return {
@@ -117,13 +126,14 @@ const ROW_SELECT = `
 /** 해당 월(YYYY-MM)의 거래를 최신 날짜 순으로 가져온다. */
 export async function listTransactionsByMonth(
   month: string,
+  userId: string,
 ): Promise<TransactionRow[]> {
   const { start, end } = monthRange(month);
   const { rows } = await getDb().query<TransactionRow>(
     `${ROW_SELECT}
-      WHERE t.occurred_on >= $1 AND t.occurred_on < $2
+      WHERE t.user_id = $1 AND t.occurred_on >= $2 AND t.occurred_on < $3
       ORDER BY t.occurred_on DESC, t.id DESC`,
-    [start, end],
+    [userId, start, end],
   );
   return rows;
 }
@@ -133,14 +143,15 @@ const ALL_ROWS_LIMIT = 2000;
 
 /** 전체 기간의 거래를 최신 날짜 순으로 가져온다. kind를 주면 그 구분만 가져온다. */
 export async function listAllTransactions(
+  userId: string,
   options: { kind?: TransactionKind } = {},
 ): Promise<TransactionRow[]> {
   const { rows } = await getDb().query<TransactionRow>(
     `${ROW_SELECT}
-      WHERE ($1::text IS NULL OR t.kind = $1)
+      WHERE t.user_id = $1 AND ($2::text IS NULL OR t.kind = $2)
       ORDER BY t.occurred_on DESC, t.id DESC
       LIMIT ${ALL_ROWS_LIMIT}`,
-    [options.kind ?? null],
+    [userId, options.kind ?? null],
   );
   return rows;
 }

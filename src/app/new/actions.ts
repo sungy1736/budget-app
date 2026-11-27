@@ -3,15 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, PG_FOREIGN_KEY_VIOLATION } from "@/lib/db";
+import { requireUser } from "@/lib/session";
 import { parseTransactionInput, type FormState } from "@/lib/transaction-input";
 
-// 주의: 서버 액션은 화면 밖에서도 POST로 직접 호출할 수 있다.
-// 로그인(M2)을 만들 때 이 파일의 액션 맨 앞에 인증·권한 검사를 반드시 추가해야 한다.
+// 서버 액션은 화면 밖에서도 POST로 직접 호출할 수 있으므로,
+// 저장하기 전에 항상 로그인한 사용자를 확인하고 그 사용자의 거래로만 저장한다.
 
 type SaveResult = { ok: true; occurredOn: string } | { ok: false; error: string };
 
-/** 폼 입력을 검증해 거래 한 건을 저장한다. */
+/** 폼 입력을 검증해 로그인한 사용자의 거래 한 건을 저장한다. */
 async function saveNewTransaction(formData: FormData): Promise<SaveResult> {
+  const user = await requireUser();
   const parsed = parseTransactionInput(formData);
   if (!parsed.ok) {
     return { ok: false, error: parsed.error };
@@ -22,9 +24,9 @@ async function saveNewTransaction(formData: FormData): Promise<SaveResult> {
   try {
     await getDb().query(
       `INSERT INTO transactions
-         (type, amount, category_id, occurred_on, memo, kind, account, fund_route)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [type, amount, categoryId, occurredOn, memo, kind, account, fundRoute],
+         (user_id, type, amount, category_id, occurred_on, memo, kind, account, fund_route)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [user.id, type, amount, categoryId, occurredOn, memo, kind, account, fundRoute],
     );
   } catch (error) {
     if ((error as { code?: string }).code === PG_FOREIGN_KEY_VIOLATION) {

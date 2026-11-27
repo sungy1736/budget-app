@@ -13,6 +13,7 @@ import {
 } from "@/components/transaction-table-columns";
 import { ViewTabs } from "@/components/view-tabs";
 import { isMonth, todayInSeoul } from "@/lib/date";
+import { requireUser } from "@/lib/session";
 import {
   isMonthScoped,
   parseView,
@@ -67,6 +68,7 @@ export default function HistoryPage({ searchParams }: PageProps<"/">) {
 async function HistoryContent({
   searchParams,
 }: Pick<PageProps<"/">, "searchParams">) {
+  const user = await requireUser(); // 로그인하지 않았으면 여기서 로그인 화면으로 이동한다.
   const { month: requestedMonth, view: requestedView } = await searchParams;
   await connection(); // 오늘 날짜는 요청 시점에만 알 수 있다.
   const today = todayInSeoul();
@@ -79,10 +81,10 @@ async function HistoryContent({
   // 카테고리·자동완성 목록은 표의 줄 바로 수정과 입력 행이 모든 보기에서 쓴다.
   const [rows, categories, suggestions] = await Promise.all([
     monthScoped
-      ? listTransactionsByMonth(month)
-      : listAllTransactions(view === "fixed" ? { kind: "fixed" } : {}),
+      ? listTransactionsByMonth(month, user.id)
+      : listAllTransactions(user.id, view === "fixed" ? { kind: "fixed" } : {}),
     listCategories(),
-    listSuggestions(),
+    listSuggestions(user.id),
   ]);
   const { groupBy, columns } = VIEW_LAYOUT[view];
   const empty = EMPTY_MESSAGES[view];

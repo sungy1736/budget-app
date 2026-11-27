@@ -5,6 +5,7 @@ import { Narrow } from "@/components/narrow";
 import { PageHeader } from "@/components/page-header";
 import { TransactionForm } from "@/components/transaction-form";
 import { formatNumber } from "@/lib/format";
+import { requireUser } from "@/lib/session";
 import { getTransaction, listCategories, listSuggestions } from "@/lib/transactions";
 import { parseId } from "@/lib/transaction-input";
 import { deleteTransaction, updateTransaction } from "./actions";
@@ -23,14 +24,15 @@ export default function EditTransactionPage({ searchParams }: PageProps<"/edit">
 async function EditTransaction({
   searchParams,
 }: Pick<PageProps<"/edit">, "searchParams">) {
+  const user = await requireUser();
   const { id: rawId } = await searchParams;
   const id = parseId(rawId);
   if (id === null) notFound();
 
   const [transaction, categories, suggestions] = await Promise.all([
-    getTransaction(id),
+    getTransaction(id, user.id), // 내 거래가 아니면 없는 것과 똑같이 404
     listCategories(),
-    listSuggestions(),
+    listSuggestions(user.id),
   ]);
   if (!transaction) notFound();
 

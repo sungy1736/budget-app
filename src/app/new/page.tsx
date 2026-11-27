@@ -4,6 +4,7 @@ import { Narrow } from "@/components/narrow";
 import { PageHeader } from "@/components/page-header";
 import { TransactionForm } from "@/components/transaction-form";
 import { todayInSeoul } from "@/lib/date";
+import { requireUser } from "@/lib/session";
 import { listCategories, listSuggestions } from "@/lib/transactions";
 import { createTransaction } from "./actions";
 
@@ -20,10 +21,11 @@ export default function NewTransactionPage() {
 
 async function NewTransactionForm() {
   // 오늘 날짜는 요청마다 달라지므로 요청 시점에 계산한다.
+  const user = await requireUser();
   await connection();
   const [categories, suggestions] = await Promise.all([
     listCategories(),
-    listSuggestions(),
+    listSuggestions(user.id),
   ]);
   return (
     <TransactionForm

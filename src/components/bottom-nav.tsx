@@ -73,6 +73,9 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function BottomNav() {
   const pathname = usePathname();
+  // 로그인 화면에서는 탭을 숨긴다(로그인 전에는 갈 곳이 없다).
+  if (pathname === "/login") return null;
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
