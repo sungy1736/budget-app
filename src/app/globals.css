@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
-:root {
+/* 라이트(화이트) 테마가 기본값이다. <html data-theme="light|dark">로 전환한다. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
   --background: #ffffff;
-  --foreground: #171717;
+  --surface: #f5f6f8;
+  --border: #e5e7eb;
+  --foreground: #111827;
+  --muted: #5b6472;
+  --accent: #2563eb;
+  --accent-foreground: #ffffff;
+  --income: #2563eb;
+  --expense: #dc2626;
+  --fixed-bg: #d1fae5;
+  --fixed-fg: #14532d;
+  --variable-bg: #fee2e2;
+  --variable-fg: #7f1d1d;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f1115;
+  --surface: #181b21;
+  --border: #2a2f38;
+  --foreground: #f3f4f6;
+  --muted: #9ca3af;
+  --accent: #60a5fa;
+  --accent-foreground: #0f1115;
+  --income: #60a5fa;
+  --expense: #f87171;
+  --fixed-bg: #2f5d45;
+  --fixed-fg: #e7f5ec;
+  --variable-bg: #7a3f3c;
+  --variable-fg: #fbeceb;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-fixed-bg: var(--fixed-bg);
+  --color-fixed-fg: var(--fixed-fg);
+  --color-variable-bg: var(--variable-bg);
+  --color-variable-fg: var(--variable-fg);
+  --font-sans: var(--font-noto-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic",
+    system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/*
+ * 폰(768px 미만)은 기본 16px. 태블릿·데스크톱에서는 기준 글자 크기를 키워
+ * rem으로 정의된 글자·여백·아이콘·최대 폭이 함께 커지게 한다.
+ */
+@media (min-width: 768px) {
+  html {
+    font-size: 112.5%; /* 18px */
+  }
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 125%; /* 20px */
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  /* 한글은 단어(어절) 단위로 줄바꿈하고, 공백 없는 긴 문자열만 칸 끝에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
