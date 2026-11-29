@@ -18,7 +18,9 @@ export type SessionUser = {
  * 쿠키를 읽기 때문에 요청 시점에만 호출할 수 있다. 화면에서는 <Suspense> 안에서 쓴다.
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  // 요청 정보를 먼저 읽는다. 빌드(미리 그리기) 중에는 여기서 멈추므로 DB 설정을 읽기 전에 끝난다.
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   // 허용 목록은 가입 때뿐 아니라 요청마다 다시 확인한다(목록에서 뺀 계정을 바로 막기 위해).
   if (!isAllowedEmail(session.user.email)) return null;
