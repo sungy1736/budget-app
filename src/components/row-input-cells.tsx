@@ -5,6 +5,7 @@ import {
   CELL_DIVIDER,
   type ColumnKey,
 } from "@/components/transaction-table-columns";
+import { selectableCategories } from "@/lib/category-options";
 import { formatAmountInput } from "@/lib/format";
 import type { Category } from "@/lib/transactions";
 import {
@@ -59,7 +60,7 @@ export function RowInputCells({
   const [kind, setKind] = useState(initial.kind);
   const [amount, setAmount] = useState(initial.amount);
 
-  const visibleCategories = categories.filter((category) => category.type === type);
+  const visibleCategories = selectableCategories(categories, type, initial.categoryId);
   // 지출↔수입을 바꾸면 이전에 고른 카테고리가 목록에 없으므로 선택을 비운 것으로 본다.
   const selectedCategoryId = visibleCategories.some(
     (category) => String(category.id) === categoryId,

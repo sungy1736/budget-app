@@ -1,5 +1,5 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
 import { Narrow } from "@/components/narrow";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/session";
@@ -13,10 +13,20 @@ export default function SettingsPage() {
         <Suspense fallback={<div className="h-24 animate-pulse rounded-2xl bg-surface" />}>
           <AccountSection />
         </Suspense>
-        <EmptyState
-          title="설정을 준비하고 있어요"
-          description="카테고리 관리가 여기에 들어올 예정이에요."
-        />
+        <Link
+          href="/settings/categories"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>
+            <span className="block font-semibold">카테고리 관리</span>
+            <span className="block text-sm text-muted">
+              추가·이름 수정·순서 변경·삭제(숨기기)
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-muted">
+            →
+          </span>
+        </Link>
       </div>
     </Narrow>
   );

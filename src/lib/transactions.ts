@@ -9,6 +9,8 @@ export type Category = {
   type: TransactionType;
   /** 이모지 아이콘. 없으면 빈 문자열 */
   icon: string;
+  /** 숨긴 카테고리. 새 거래 입력 목록에서는 빠지지만 기존 거래에는 남는다. */
+  archived: boolean;
 };
 
 export type TransactionRow = {
@@ -72,7 +74,7 @@ export async function getTransaction(
 
 export async function listCategories(): Promise<Category[]> {
   const { rows } = await getDb().query<Category>(
-    `SELECT id, name, type, icon
+    `SELECT id, name, type, icon, archived_at IS NOT NULL AS archived
        FROM categories
       ORDER BY type, sort_order, id`,
   );

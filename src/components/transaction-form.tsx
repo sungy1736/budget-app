@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { formatAmountInput } from "@/lib/format";
+import { selectableCategories } from "@/lib/category-options";
 import type { Category, Suggestions } from "@/lib/transactions";
 import {
   KIND_LABELS,
@@ -80,7 +81,7 @@ export function TransactionForm({
   const [account, setAccount] = useState(initial.account);
   const [fundRoute, setFundRoute] = useState(initial.fundRoute);
 
-  const visibleCategories = categories.filter((category) => category.type === type);
+  const visibleCategories = selectableCategories(categories, type, initial.categoryId);
 
   function changeType(next: TransactionType) {
     if (next === type) return;
