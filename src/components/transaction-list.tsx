@@ -4,7 +4,7 @@ import { TransactionTable } from "@/components/transaction-table";
 import type { ColumnKey } from "@/components/transaction-table-columns";
 import { formatMonthDay } from "@/lib/date";
 import { formatWon } from "@/lib/format";
-import { groupRows, type GroupBy } from "@/lib/history-view";
+import { groupRowsByDate } from "@/lib/history-view";
 import type { Category, TransactionRow } from "@/lib/transactions";
 
 /** 폰용 카드 줄. 큰 화면에서는 TransactionTable을 쓴다. */
@@ -49,60 +49,38 @@ function TransactionCards({ rows }: { rows: TransactionRow[] }) {
 }
 
 /**
- * 거래 내역. groupBy에 따라 묶고, 묶음 제목을 눌러 접고 펼 수 있다.
- * 큰 화면은 표, 폰은 카드 줄로 보여 준다.
+ * 거래 내역. 날짜별로 묶어 최신 날짜부터 보여 준다.
+ * 큰 화면은 표(머리글 한 번, 날짜마다 제목 줄), 폰은 날짜 제목과 카드 줄로 보여 준다.
  */
-export function HistoryGroups({
+export function HistoryList({
   rows,
-  groupBy,
   columns,
   categories,
 }: {
   rows: TransactionRow[];
-  groupBy: GroupBy;
   columns: ColumnKey[];
   categories: Category[];
 }) {
-  if (groupBy === "none") {
-    return (
-      <>
-        <TransactionCards rows={rows} />
-        <div className="hidden md:block">
-          <TransactionTable rows={rows} columns={columns} categories={categories} />
-        </div>
-      </>
-    );
-  }
+  const groups = groupRowsByDate(rows);
 
   return (
-    <div className="flex flex-col gap-6">
-      {groupRows(rows, groupBy).map((group) => (
-        <details key={group.key} open className="group">
-          <summary className="mb-2 flex cursor-pointer list-none items-center gap-2 rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-              className="size-3.5 -rotate-90 text-muted transition-transform group-open:rotate-0"
-            >
-              <path d="M3 7h18l-9 11z" />
-            </svg>
-            <h2 className="font-bold">
-              {group.icon && <span className="mr-1.5">{group.icon}</span>}
+    <>
+      <div className="flex flex-col gap-5 md:hidden">
+        {groups.map((group) => (
+          <section key={group.key} aria-label={group.label}>
+            <h2 className="mb-2 flex items-baseline gap-2 font-bold">
               {group.label}
+              {group.meta && (
+                <span className="text-sm font-normal text-muted">{group.meta}</span>
+              )}
             </h2>
-            {group.meta && <span className="text-sm text-muted">{group.meta}</span>}
-          </summary>
-          <TransactionCards rows={group.rows} />
-          <div className="hidden md:block">
-            <TransactionTable
-              rows={group.rows}
-              columns={columns}
-              categories={categories}
-            />
-          </div>
-        </details>
-      ))}
-    </div>
+            <TransactionCards rows={group.rows} />
+          </section>
+        ))}
+      </div>
+      <div className="hidden md:block">
+        <TransactionTable groups={groups} columns={columns} categories={categories} />
+      </div>
+    </>
   );
 }

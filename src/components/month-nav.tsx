@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMonthLabel, shiftMonth } from "@/lib/date";
-import type { HistoryView } from "@/lib/history-view";
+import { historyHref, type HistoryFilters } from "@/lib/history-filter";
 
 function ChevronLink({
   href,
@@ -33,17 +33,18 @@ function ChevronLink({
   );
 }
 
-export function MonthNav({ month, view }: { month: string; view: HistoryView }) {
+/** 달을 옮겨도 걸어 둔 필터 조건은 유지한다. */
+export function MonthNav({ month, filters }: { month: string; filters: HistoryFilters }) {
   return (
     <nav aria-label="월 이동" className="mb-4 flex items-center justify-between">
       <ChevronLink
-        href={`/?view=${view}&month=${shiftMonth(month, -1)}`}
+        href={historyHref(shiftMonth(month, -1), filters)}
         label="이전 달"
         direction="left"
       />
       <p className="text-lg font-semibold">{formatMonthLabel(month)}</p>
       <ChevronLink
-        href={`/?view=${view}&month=${shiftMonth(month, 1)}`}
+        href={historyHref(shiftMonth(month, 1), filters)}
         label="다음 달"
         direction="right"
       />

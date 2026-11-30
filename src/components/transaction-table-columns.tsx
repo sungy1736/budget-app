@@ -12,22 +12,11 @@ export type ColumnKey =
   | "date"
   | "route";
 
-/** 입력 보기의 열 순서 */
+/** 내역 표와 입력 행이 함께 쓰는 열 순서 */
 export const INPUT_COLUMNS: ColumnKey[] = [
   "category",
   "kind",
   "memo",
-  "account",
-  "amount",
-  "date",
-  "route",
-];
-
-/** 관리(월별·카테고리별·전체·고정) 보기의 열 순서: 내용이 맨 앞 */
-export const MANAGE_COLUMNS: ColumnKey[] = [
-  "memo",
-  "kind",
-  "category",
   "account",
   "amount",
   "date",

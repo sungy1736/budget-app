@@ -5,15 +5,19 @@ import {
   TableHeaderRow,
   type ColumnKey,
 } from "@/components/transaction-table-columns";
-import type { Category, TransactionRow } from "@/lib/transactions";
+import type { RowGroup } from "@/lib/history-view";
+import type { Category } from "@/lib/transactions";
 
-/** 큰 화면용 거래 표. 열 순서는 보기마다 다르고, 줄을 눌러 그 자리에서 고칠 수 있다. */
+/**
+ * 큰 화면용 거래 표. 날짜별 묶음마다 제목 줄을 두고, 표 머리글은 한 번만 보여 준다.
+ * 줄을 눌러 그 자리에서 고칠 수 있다.
+ */
 export function TransactionTable({
-  rows,
+  groups,
   columns,
   categories,
 }: {
-  rows: TransactionRow[];
+  groups: RowGroup[];
   columns: ColumnKey[];
   categories: Category[];
 }) {
@@ -25,16 +29,30 @@ export function TransactionTable({
         <thead>
           <TableHeaderRow columns={columns} />
         </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map((row) => (
-            <EditableRow
-              key={row.id}
-              row={row}
-              columns={columns}
-              categories={categories}
-            />
-          ))}
-        </tbody>
+        {groups.map((group) => (
+          <tbody key={group.key} className="divide-y divide-border">
+            <tr>
+              <th
+                scope="colgroup"
+                colSpan={columns.length + 1}
+                className="border-b border-border bg-surface/60 px-3 py-1.5 text-left font-semibold"
+              >
+                {group.label}
+                {group.meta && (
+                  <span className="ml-2 font-normal text-muted">{group.meta}</span>
+                )}
+              </th>
+            </tr>
+            {group.rows.map((row) => (
+              <EditableRow
+                key={row.id}
+                row={row}
+                columns={columns}
+                categories={categories}
+              />
+            ))}
+          </tbody>
+        ))}
       </table>
     </div>
   );

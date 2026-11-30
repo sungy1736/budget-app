@@ -139,21 +139,3 @@ export async function listTransactionsByMonth(
   );
   return rows;
 }
-
-// 기간을 가리지 않는 보기에서 한 번에 읽어 오는 최대 건수. 개인 가계부 규모를 넘으면 페이지 나누기가 필요하다.
-const ALL_ROWS_LIMIT = 2000;
-
-/** 전체 기간의 거래를 최신 날짜 순으로 가져온다. kind를 주면 그 구분만 가져온다. */
-export async function listAllTransactions(
-  userId: string,
-  options: { kind?: TransactionKind } = {},
-): Promise<TransactionRow[]> {
-  const { rows } = await getDb().query<TransactionRow>(
-    `${ROW_SELECT}
-      WHERE t.user_id = $1 AND ($2::text IS NULL OR t.kind = $2)
-      ORDER BY t.occurred_on DESC, t.id DESC
-      LIMIT ${ALL_ROWS_LIMIT}`,
-    [userId, options.kind ?? null],
-  );
-  return rows;
-}
