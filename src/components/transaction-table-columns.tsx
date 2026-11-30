@@ -56,7 +56,7 @@ function Svg({ children }: { children: ReactNode }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="size-4 shrink-0"
+      className="size-4 shrink-0 [&_*]:[vector-effect:non-scaling-stroke]"
     >
       {children}
     </svg>

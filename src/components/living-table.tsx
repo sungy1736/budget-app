@@ -33,15 +33,17 @@ function Svg({ children }: { children: ReactNode }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="size-4"
+      // 선 굵기를 화면 크기와 상관없이 항상 2px로 그려, 작은 아이콘이 흐리거나 깨져 보이지 않게 한다.
+      className="size-4 [&_*]:[vector-effect:non-scaling-stroke]"
     >
       {children}
     </svg>
   );
 }
 
+// shrink-0: 칸이 좁아도 버튼이 찌그러져 타원이 되지 않게 한다. 세 버튼(저장·취소·삭제)이 6.5rem 칸 안에 들어가는 크기다.
 const iconButton =
-  "inline-flex size-8 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 
 const TABLE_CLASS = "w-full table-fixed border-collapse text-sm";
 
@@ -321,7 +323,7 @@ function EditableLivingRow({ item, categories }: { item: LivingExpense; categori
               event.preventDefault();
               save();
             }}
-            className="flex items-center justify-center gap-1"
+            className="flex items-center justify-center gap-0.5"
           >
             <button
               type="submit"

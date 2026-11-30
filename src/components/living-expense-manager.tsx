@@ -291,7 +291,17 @@ function AddForm({
                   onClick={() => removeRow(row.key)}
                   className={`${smallButton} h-10 w-10 px-0 text-base text-muted md:h-8 md:w-8 md:text-sm`}
                 >
-                  <span aria-hidden="true">✕</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                    className="size-4 [&_*]:[vector-effect:non-scaling-stroke]"
+                  >
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
                 </button>
               </div>
             </li>
