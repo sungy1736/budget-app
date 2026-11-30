@@ -50,8 +50,8 @@
   --color-fixed-fg: var(--fixed-fg);
   --color-variable-bg: var(--variable-bg);
   --color-variable-fg: var(--variable-fg);
-  --font-sans: var(--font-gmarket-sans), "Apple SD Gothic Neo", "Malgun Gothic",
-    system-ui, sans-serif;
+  --font-sans: var(--font-gmarket-sans), var(--font-gmarket-space), "Apple SD Gothic Neo",
+    "Malgun Gothic", system-ui, sans-serif;
 }
 
 /*

@@ -15,6 +15,19 @@ const gmarketSans = localFont({
   ],
   variable: "--font-gmarket-sans",
   display: "swap",
+  // 이 글꼴에는 띄어쓰기(공백) 글리프가 없다. 자동 대체 글꼴(Arial)이 끼어들면 기기마다 띄어쓰기 폭이 달라지므로 끄고,
+  // 아래 gmarketSpace가 공백을 맡게 한다.
+  adjustFontFallback: false,
+});
+
+// 공백(U+0020)과 줄바꿈 없는 공백(U+00A0)만 들어 있는 아주 작은 글꼴(약 0.5KB). 폭은 0.32em으로, 기기와 상관없이 같다.
+// 글꼴 목록에서 gmarketSans 바로 뒤에 두어, gmarketSans에 없는 공백을 이 글꼴이 그린다(globals.css의 --font-sans).
+const gmarketSpace = localFont({
+  src: "./fonts/GmarketSans-Space.woff2",
+  weight: "400 900",
+  variable: "--font-gmarket-space",
+  display: "swap",
+  adjustFontFallback: false,
   fallback: ["Apple SD Gothic Neo", "Malgun Gothic", "system-ui", "sans-serif"],
 });
 
@@ -43,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       data-theme="light"
       suppressHydrationWarning
-      className={`${gmarketSans.variable} h-full antialiased`}
+      className={`${gmarketSans.variable} ${gmarketSpace.variable} h-full antialiased`}
     >
       <head>
         {/* 저장된 테마를 화면이 그려지기 전에 적용해 깜빡임을 막는다. */}
