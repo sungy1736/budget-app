@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // 이미 본 화면을 브라우저가 30초 동안 기억해, 탭을 오갈 때 서버를 다시 거치지 않고 바로 보여 준다.
+    // 거래·카테고리·사용 내역을 저장하거나 지우면(revalidatePath) 기억한 화면은 자동으로 비워진다.
+    // 다른 기기(폰)에서 바꾼 내용은 최대 30초 뒤에 반영된다.
+    staleTimes: { dynamic: 30 },
+  },
   turbopack: {
     rules: {
       "*.css": {

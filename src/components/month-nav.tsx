@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/link-pending";
 import { formatMonthLabel, shiftMonth } from "@/lib/date";
-import { historyHref, type HistoryFilters } from "@/lib/history-filter";
 
 function ChevronLink({
   href,
@@ -15,7 +15,7 @@ function ChevronLink({
     <Link
       href={href}
       aria-label={label}
-      className="inline-flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+      className="relative inline-flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
     >
       <svg
         className="size-5"
@@ -29,25 +29,24 @@ function ChevronLink({
       >
         <path d={direction === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
       </svg>
+      <LinkPending variant="ring" />
     </Link>
   );
 }
 
-/** 달을 옮겨도 걸어 둔 필터 조건은 유지한다. */
-export function MonthNav({ month, filters }: { month: string; filters: HistoryFilters }) {
+/** hrefForMonth: 이동할 달의 주소를 만든다(예: 내역 화면은 걸어 둔 필터 조건을 유지한다). */
+export function MonthNav({
+  month,
+  hrefForMonth,
+}: {
+  month: string;
+  hrefForMonth: (month: string) => string;
+}) {
   return (
     <nav aria-label="월 이동" className="mb-4 flex items-center justify-between">
-      <ChevronLink
-        href={historyHref(shiftMonth(month, -1), filters)}
-        label="이전 달"
-        direction="left"
-      />
+      <ChevronLink href={hrefForMonth(shiftMonth(month, -1))} label="이전 달" direction="left" />
       <p className="text-lg font-semibold">{formatMonthLabel(month)}</p>
-      <ChevronLink
-        href={historyHref(shiftMonth(month, 1), filters)}
-        label="다음 달"
-        direction="right"
-      />
+      <ChevronLink href={hrefForMonth(shiftMonth(month, 1))} label="다음 달" direction="right" />
     </nav>
   );
 }

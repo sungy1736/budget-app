@@ -14,6 +14,7 @@ import { formatWon } from "@/lib/format";
 import {
   activeFilterCount,
   applyFilters,
+  historyHref,
   parseFilters,
 } from "@/lib/history-filter";
 import { requireUser } from "@/lib/session";
@@ -72,7 +73,7 @@ async function HistoryContent({
     <>
       {/* 월 이동·요약은 좁은 열이 읽기 좋고, 거래 표는 열이 많아 넓게 쓴다. */}
       <div className="mx-auto w-full md:max-w-xl">
-        <MonthNav month={month} filters={filters} />
+        <MonthNav month={month} hrefForMonth={(target) => historyHref(target, filters)} />
         <MonthSummary summary={summarize(monthRows)} />
       </div>
       <QuickAddRow categories={categories} today={today} month={month} />
