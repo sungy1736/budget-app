@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ExportData } from "@/components/export-data";
 import { Narrow } from "@/components/narrow";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/session";
@@ -27,6 +28,7 @@ export default function SettingsPage() {
             →
           </span>
         </Link>
+        <ExportData />
       </div>
     </Narrow>
   );
