@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_KR } from "next/font/google";
+import localFont from "next/font/local";
 import { BottomNav } from "@/components/bottom-nav";
 import "./globals.css";
 
-// 한글·영문·숫자를 모두 한 폰트로 그려 글자 모양이 섞이지 않게 한다. (가변 폰트라 굵기를 따로 지정하지 않는다.)
-const notoSansKr = Noto_Sans_KR({
-  variable: "--font-noto-sans-kr",
-  subsets: ["latin"],
+// G마켓 산스(Gmarket Sans). 한글·영문·숫자를 모두 한 폰트로 그려 글자 모양이 섞이지 않게 한다.
+// 굵기는 두 가지(Medium·Bold)만 싣는다: 보통·중간·약간 굵게(400~600)는 Medium, 굵게(700~)는 Bold.
+// 파일은 한글 완성형 중 KS X 1001의 2,350자와 나머지 글자(영문·숫자·기호 등)만 남긴 부분 집합이라
+// 원본(약 600KB)보다 훨씬 작다. 부분 집합에 없는 아주 드문 한글은 아래 fallback 글꼴로 그려진다.
+// 자세한 출처·라이선스는 src/app/fonts/README.md에 적어 두었다.
+const gmarketSans = localFont({
+  src: [
+    { path: "./fonts/GmarketSans-Medium.woff2", weight: "400 600", style: "normal" },
+    { path: "./fonts/GmarketSans-Bold.woff2", weight: "700 900", style: "normal" },
+  ],
+  variable: "--font-gmarket-sans",
   display: "swap",
+  fallback: ["Apple SD Gothic Neo", "Malgun Gothic", "system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -35,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       data-theme="light"
       suppressHydrationWarning
-      className={`${notoSansKr.variable} h-full antialiased`}
+      className={`${gmarketSans.variable} h-full antialiased`}
     >
       <head>
         {/* 저장된 테마를 화면이 그려지기 전에 적용해 깜빡임을 막는다. */}
