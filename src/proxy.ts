@@ -13,5 +13,8 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // 로그인 화면, 로그인 처리 경로, 정적 파일은 제외한다.
-  matcher: ["/((?!login|api/auth|_next/static|_next/image|favicon.ico).*)"],
+  // 홈 화면 추가용 앱 정보(manifest)와 아이콘은 브라우저가 로그인 쿠키 없이 읽으므로 반드시 제외한다.
+  matcher: [
+    "/((?!login|api/auth|_next/static|_next/image|favicon.ico|manifest.webmanifest|apple-icon|icons/).*)",
+  ],
 };
