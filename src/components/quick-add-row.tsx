@@ -16,23 +16,54 @@ import { formatMonthLabel } from "@/lib/date";
 import type { Category } from "@/lib/transactions";
 import type { TransactionType } from "@/lib/transaction-input";
 
-function AddButton() {
+function AddButton({ large = false }: { large?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       disabled={pending}
-      className="w-full whitespace-nowrap rounded-lg bg-accent px-2 py-1 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className={
+        large
+          ? "w-full rounded-xl bg-accent py-3 text-base font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          : "w-full whitespace-nowrap rounded-lg bg-accent px-2 py-1 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      }
     >
-      {pending ? "…" : "추가"}
+      {pending ? (large ? "저장하는 중…" : "…") : large ? "저장" : "추가"}
     </button>
   );
 }
 
+/** 제목과 지출·수입 전환 버튼. 큰 화면의 입력 행과 폰의 입력 카드가 함께 쓴다. */
+function InputHeader({
+  isExpense,
+  onToggle,
+}: {
+  isExpense: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="mb-3 flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className={`h-0.5 w-4 rounded-full ${isExpense ? "bg-expense" : "bg-income"}`}
+      />
+      <h2 className="text-lg font-bold">{isExpense ? "지출 입력" : "수입 입력"}</h2>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        {isExpense ? "수입으로 전환" : "지출로 전환"}
+      </button>
+    </div>
+  );
+}
+
 /**
- * 큰 화면에서 표 맨 위에 놓이는 입력 행. 열마다 바로 입력하고 Enter로 추가한다.
- * 제목 옆 버튼으로 지출 입력과 수입 입력을 전환한다.
- * 폰에서는 숨기고, 하단 + 버튼의 등록 화면을 쓴다.
+ * 내역 화면 위의 거래 입력.
+ * 큰 화면(768px~)은 표 맨 위의 한 줄이고 Enter로 추가한다.
+ * 폰은 이름표가 붙은 입력 카드이고, 자주 쓰지 않는 칸(구분·계좌·자금행방)은 접어 둔다.
+ * 두 모양은 같은 저장 동작과 상태를 쓰고, 화면 폭에 따라 하나만 보인다.
  */
 export function QuickAddRow({
   categories,
@@ -52,59 +83,20 @@ export function QuickAddRow({
   const [type, setType] = useState<TransactionType>("expense");
   const savedMonth = state.lastDate?.slice(0, 7) ?? null;
   const isExpense = type === "expense";
+  const toggleType = () => setType(isExpense ? "income" : "expense");
 
-  return (
-    <form action={formAction} className="mb-8 hidden md:block" aria-label="거래 빠른 입력">
-      <input type="hidden" name="type" value={type} />
+  const initial = {
+    categoryId: "",
+    kind: "" as const,
+    memo: "",
+    account: "",
+    amount: "",
+    occurredOn: state.lastDate ?? today,
+    fundRoute: "",
+  };
 
-      <div className="mb-3 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={`h-0.5 w-4 rounded-full ${isExpense ? "bg-expense" : "bg-income"}`}
-        />
-        <h2 className="text-lg font-bold">{isExpense ? "지출 입력" : "수입 입력"}</h2>
-        <button
-          type="button"
-          onClick={() => setType(isExpense ? "income" : "expense")}
-          className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {isExpense ? "수입으로 전환" : "지출로 전환"}
-        </button>
-      </div>
-
-      <div className="relative overflow-x-auto rounded-2xl border border-border bg-surface/50">
-        <table className={`w-full table-fixed border-collapse ${TABLE_MIN_WIDTH}`}>
-          <TableColGroup columns={INPUT_COLUMNS} />
-          <thead>
-            <TableHeaderRow columns={INPUT_COLUMNS} />
-          </thead>
-          <tbody>
-            {/* key가 바뀌면(저장될 때마다) 새로 만들어져 모든 칸이 비워진다. */}
-            <tr key={state.saveCount}>
-              <RowInputCells
-                columns={INPUT_COLUMNS}
-                type={type}
-                categories={categories}
-                // 저장 직후에는 바로 다음 거래를 입력할 수 있게 카테고리 칸으로 커서를 옮긴다.
-                autoFocus={state.saveCount > 0}
-                initial={{
-                  categoryId: "",
-                  kind: "",
-                  memo: "",
-                  account: "",
-                  amount: "",
-                  occurredOn: state.lastDate ?? today,
-                  fundRoute: "",
-                }}
-              />
-              <td className={`${CELL_DIVIDER} p-1.5`}>
-                <AddButton />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
+  const messages = (
+    <>
       {state.error && (
         <p role="alert" className="mt-2 text-sm font-medium text-expense">
           {state.error}
@@ -121,6 +113,63 @@ export function QuickAddRow({
           </Link>
         </p>
       )}
-    </form>
+    </>
+  );
+
+  return (
+    <>
+      <form action={formAction} className="mb-8 hidden md:block" aria-label="거래 빠른 입력">
+        <input type="hidden" name="type" value={type} />
+        <InputHeader isExpense={isExpense} onToggle={toggleType} />
+
+        <div className="relative overflow-x-auto rounded-2xl border border-border bg-surface/50">
+          <table className={`w-full table-fixed border-collapse ${TABLE_MIN_WIDTH}`}>
+            <TableColGroup columns={INPUT_COLUMNS} />
+            <thead>
+              <TableHeaderRow columns={INPUT_COLUMNS} />
+            </thead>
+            <tbody>
+              {/* key가 바뀌면(저장될 때마다) 새로 만들어져 모든 칸이 비워진다. */}
+              <tr key={state.saveCount}>
+                <RowInputCells
+                  columns={INPUT_COLUMNS}
+                  type={type}
+                  categories={categories}
+                  // 저장 직후에는 바로 다음 거래를 입력할 수 있게 카테고리 칸으로 커서를 옮긴다.
+                  autoFocus={state.saveCount > 0}
+                  initial={initial}
+                />
+                <td className={`${CELL_DIVIDER} p-1.5`}>
+                  <AddButton />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        {messages}
+      </form>
+
+      <form action={formAction} className="mb-6 md:hidden" aria-label="거래 입력">
+        <input type="hidden" name="type" value={type} />
+        <InputHeader isExpense={isExpense} onToggle={toggleType} />
+
+        <div className="rounded-2xl border border-border bg-surface/50 p-4">
+          {/* key가 바뀌면(저장될 때마다) 새로 만들어져 모든 칸이 비워진다. */}
+          <div key={state.saveCount}>
+            <RowInputCells
+              columns={INPUT_COLUMNS}
+              type={type}
+              categories={categories}
+              initial={initial}
+              layout="fields"
+            />
+          </div>
+          <div className="mt-4">
+            <AddButton large />
+          </div>
+        </div>
+        {messages}
+      </form>
+    </>
   );
 }

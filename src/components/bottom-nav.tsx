@@ -84,29 +84,9 @@ export function BottomNav() {
       aria-label="주 메뉴"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 items-center md:max-w-xl md:grid-cols-3">
+      <div className="mx-auto grid max-w-md grid-cols-3 items-center md:max-w-xl">
         <TabLink item={historyTab} active={isActive(historyTab.href)} />
         <TabLink item={statsTab} active={isActive(statsTab.href)} />
-        {/* 폰에서는 거래를 등록하는 유일한 입구다. 큰 화면은 내역 화면의 입력 행이 있어 숨긴다. */}
-        <div className="flex justify-center md:hidden">
-          <Link
-            href="/new"
-            aria-label="거래 등록"
-            className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <svg
-              className="size-6"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14M12 5v14" />
-            </svg>
-          </Link>
-        </div>
         <TabLink item={settingsTab} active={isActive(settingsTab.href)} />
       </div>
     </nav>

@@ -29,8 +29,12 @@ export type RowInputValues = {
   fundRoute: string;
 };
 
-const cellInput =
+const compactInput =
   "w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1 text-sm font-semibold outline-none transition-colors placeholder:font-normal focus:border-accent";
+
+// 폰용. 글자가 16px보다 작으면 아이폰이 입력 칸을 누를 때 화면을 확대하므로 16px(text-base)로 둔다.
+const touchInput =
+  "w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2.5 text-base font-semibold outline-none transition-colors placeholder:font-normal focus:border-accent";
 
 // 계좌·자금행방 자동완성 목록(datalist)은 내역 화면에서 한 번만 그린다.
 export const ACCOUNT_LIST_ID = "row-account-options";
@@ -47,6 +51,7 @@ export function RowInputCells({
   initial,
   formId,
   autoFocus = false,
+  layout = "cells",
 }: {
   columns: ColumnKey[];
   type: TransactionType;
@@ -55,7 +60,10 @@ export function RowInputCells({
   formId?: string;
   /** 처음 나타날 때 카테고리 칸으로 커서를 옮긴다. */
   autoFocus?: boolean;
+  /** cells: 표의 셀(큰 화면). fields: 이름표가 붙은 칸을 세로로 쌓은 폰용 입력 카드 */
+  layout?: "cells" | "fields";
 }) {
+  const cellInput = layout === "fields" ? touchInput : compactInput;
   const [categoryId, setCategoryId] = useState(initial.categoryId);
   const [kind, setKind] = useState(initial.kind);
   const [amount, setAmount] = useState(initial.amount);
@@ -74,7 +82,7 @@ export function RowInputCells({
         name="categoryId"
         form={formId}
         required
-        autoFocus={autoFocus}
+        autoFocus={autoFocus && layout === "cells"}
         value={selectedCategoryId}
         onChange={(event) => setCategoryId(event.target.value)}
         aria-label="카테고리"
@@ -176,6 +184,37 @@ export function RowInputCells({
       />
     ),
   };
+
+  if (layout === "fields") {
+    const field = (column: ColumnKey, label: string, wide = false) => (
+      <label key={column} className={wide ? "col-span-2" : ""}>
+        <span className="mb-1 block text-xs font-medium text-muted">{label}</span>
+        {inputs[column]}
+      </label>
+    );
+    return (
+      <>
+        <div className="grid grid-cols-2 gap-3">
+          {field("category", "카테고리")}
+          {field("amount", "금액")}
+          {field("date", "날짜")}
+          {field("memo", "내용")}
+        </div>
+        {/* 자주 쓰지 않는 칸은 접어 두어 카드가 길어지지 않게 한다. */}
+        <details className="group mt-3">
+          <summary className="cursor-pointer list-none text-sm font-medium text-muted focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span>
+            구분·계좌·자금행방 입력
+          </summary>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {field("kind", "구분")}
+            {field("account", "계좌")}
+            {field("route", "자금행방", true)}
+          </div>
+        </details>
+      </>
+    );
+  }
 
   return (
     <>
