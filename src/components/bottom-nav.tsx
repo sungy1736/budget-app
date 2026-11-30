@@ -45,6 +45,17 @@ const livingTab: NavItem = {
   ),
 };
 
+const cardsTab: NavItem = {
+  href: "/cards",
+  label: "카드",
+  icon: (
+    <Icon>
+      <rect width="20" height="14" x="2" y="5" rx="2" />
+      <path d="M2 10h20" />
+    </Icon>
+  ),
+};
+
 const statsTab: NavItem = {
   href: "/stats",
   label: "통계",
@@ -97,9 +108,10 @@ export function BottomNav() {
       aria-label="주 메뉴"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 items-center md:max-w-xl">
+      <div className="mx-auto grid max-w-md grid-cols-5 items-center md:max-w-xl">
         <TabLink item={historyTab} active={isActive(historyTab.href)} />
         <TabLink item={livingTab} active={isActive(livingTab.href)} />
+        <TabLink item={cardsTab} active={isActive(cardsTab.href)} />
         <TabLink item={statsTab} active={isActive(statsTab.href)} />
         <TabLink item={settingsTab} active={isActive(settingsTab.href)} />
       </div>
