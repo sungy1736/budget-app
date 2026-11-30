@@ -34,6 +34,18 @@ export async function sumMonthlyAllocation(
   return { total: Number(rows[0].total), count: Number(rows[0].count) };
 }
 
+/** 그 달 생활비 사용 내역의 합계(건수는 필요 없을 때 쓰는 가벼운 조회) */
+export async function sumLivingSpent(userId: string, month: string): Promise<number> {
+  const { start, end } = monthRange(month);
+  const { rows } = await getDb().query<{ total: string }>(
+    `SELECT COALESCE(SUM(amount), 0)::bigint AS total
+       FROM living_expenses
+      WHERE user_id = $1 AND spent_on >= $2 AND spent_on < $3`,
+    [userId, start, end],
+  );
+  return Number(rows[0].total);
+}
+
 /** 한 달의 사용 내역을 최신 날짜 순으로 가져온다. */
 export async function listLivingExpenses(
   userId: string,

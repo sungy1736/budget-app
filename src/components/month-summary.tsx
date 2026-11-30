@@ -24,7 +24,7 @@ export function MonthSummary({ summary }: { summary: Summary }) {
   return (
     <section
       aria-label="이번 달 요약"
-      className="mb-6 rounded-2xl border border-border bg-surface px-2 py-4 md:px-3"
+      className="mb-3 rounded-2xl border border-border bg-surface px-2 py-4 md:px-3"
     >
       <dl className="grid grid-cols-3 gap-1 md:gap-2">
         <Item label="수입" value={formatWon(summary.income)} className="text-income" />

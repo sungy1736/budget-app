@@ -68,6 +68,22 @@ export async function listBillingTotals(userId: string, months = 12): Promise<Bi
   return rows.map((row) => ({ ...row, total: Number(row.total) }));
 }
 
+/** 한 달(청구월)의 카드사별 합계와 건수. 금액이 큰 카드사부터 */
+export async function getCardMonthTotals(
+  userId: string,
+  month: string,
+): Promise<{ issuer: string; total: number; count: number }[]> {
+  const { rows } = await getDb().query<{ issuer: string; total: string; count: number }>(
+    `SELECT issuer, SUM(amount)::bigint AS total, COUNT(*)::int AS count
+       FROM card_transactions
+      WHERE user_id = $1 AND billing_month = $2
+      GROUP BY issuer
+      ORDER BY SUM(amount) DESC`,
+    [userId, month],
+  );
+  return rows.map((row) => ({ issuer: row.issuer, total: Number(row.total), count: row.count }));
+}
+
 /**
  * 날짜 범위 안에 이미 저장된 내역을 cardKey별 개수로 센다(중복 판별용).
  * from·to는 둘 다 포함하는 "YYYY-MM-DD"다.

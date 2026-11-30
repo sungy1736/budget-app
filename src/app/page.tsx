@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { EmptyState } from "@/components/empty-state";
 import { HistoryFilterBar } from "@/components/history-filter-bar";
+import { HomeGlance } from "@/components/home-glance";
 import { MonthNav } from "@/components/month-nav";
 import { MonthSummary } from "@/components/month-summary";
 import { PageHeader } from "@/components/page-header";
@@ -17,6 +18,7 @@ import {
   historyHref,
   parseFilters,
 } from "@/lib/history-filter";
+import { getMonthGlance } from "@/lib/glance";
 import { requireUser } from "@/lib/session";
 import { summarize } from "@/lib/summary";
 import {
@@ -49,10 +51,11 @@ async function HistoryContent({
   const filters = parseFilters(params);
 
   // 카테고리·자동완성 목록은 표의 줄 바로 수정, 입력 행, 필터가 함께 쓴다.
-  const [monthRows, categories, suggestions] = await Promise.all([
+  const [monthRows, categories, suggestions, glance] = await Promise.all([
     listTransactionsByMonth(month, user.id),
     listCategories(),
     listSuggestions(user.id),
+    getMonthGlance(user.id, month, today),
   ]);
   const rows = applyFilters(monthRows, filters);
   const filtered = activeFilterCount(filters) > 0;
@@ -75,6 +78,7 @@ async function HistoryContent({
       <div className="mx-auto w-full md:max-w-xl">
         <MonthNav month={month} hrefForMonth={(target) => historyHref(target, filters)} />
         <MonthSummary summary={summarize(monthRows)} />
+        <HomeGlance month={month} glance={glance} />
       </div>
       <QuickAddRow categories={categories} today={today} month={month} />
       <HistoryFilterBar
