@@ -84,10 +84,11 @@ export function BottomNav() {
       aria-label="주 메뉴"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 items-center md:max-w-xl">
+      <div className="mx-auto grid max-w-md grid-cols-4 items-center md:max-w-xl md:grid-cols-3">
         <TabLink item={historyTab} active={isActive(historyTab.href)} />
         <TabLink item={statsTab} active={isActive(statsTab.href)} />
-        <div className="flex justify-center">
+        {/* 폰에서는 거래를 등록하는 유일한 입구다. 큰 화면은 내역 화면의 입력 행이 있어 숨긴다. */}
+        <div className="flex justify-center md:hidden">
           <Link
             href="/new"
             aria-label="거래 등록"

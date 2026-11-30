@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KindBadge } from "@/components/kind-badge";
-import { TransactionTable } from "@/components/transaction-table";
+import { CollapsibleGroups } from "@/components/collapsible-groups";
+import { TransactionTableBody, TransactionTableHead } from "@/components/transaction-table";
 import type { ColumnKey } from "@/components/transaction-table-columns";
 import { formatMonthDay } from "@/lib/date";
 import { formatWon } from "@/lib/format";
@@ -49,8 +50,8 @@ function TransactionCards({ rows }: { rows: TransactionRow[] }) {
 }
 
 /**
- * 거래 내역. 날짜별로 묶어 최신 날짜부터 보여 준다.
- * 큰 화면은 표(머리글 한 번, 날짜마다 제목 줄), 폰은 날짜 제목과 카드 줄로 보여 준다.
+ * 거래 내역. 날짜별로 묶어 최신 날짜부터 보여 주고, 날짜 제목을 눌러 접고 펼 수 있다.
+ * 큰 화면은 표(머리글 한 번, 날짜마다 표), 폰은 카드 줄로 보여 준다.
  */
 export function HistoryList({
   rows,
@@ -65,21 +66,34 @@ export function HistoryList({
 
   return (
     <>
-      <div className="flex flex-col gap-5 md:hidden">
-        {groups.map((group) => (
-          <section key={group.key} aria-label={group.label}>
-            <h2 className="mb-2 flex items-baseline gap-2 font-bold">
-              {group.label}
-              {group.meta && (
-                <span className="text-sm font-normal text-muted">{group.meta}</span>
-              )}
-            </h2>
-            <TransactionCards rows={group.rows} />
-          </section>
-        ))}
+      <div className="md:hidden">
+        <CollapsibleGroups
+          variant="cards"
+          items={groups.map((group) => ({
+            key: group.key,
+            label: group.label,
+            meta: group.meta,
+            body: <TransactionCards rows={group.rows} />,
+          }))}
+        />
       </div>
       <div className="hidden md:block">
-        <TransactionTable groups={groups} columns={columns} categories={categories} />
+        <CollapsibleGroups
+          variant="table"
+          before={<TransactionTableHead columns={columns} />}
+          items={groups.map((group) => ({
+            key: group.key,
+            label: group.label,
+            meta: group.meta,
+            body: (
+              <TransactionTableBody
+                rows={group.rows}
+                columns={columns}
+                categories={categories}
+              />
+            ),
+          }))}
+        />
       </div>
     </>
   );
