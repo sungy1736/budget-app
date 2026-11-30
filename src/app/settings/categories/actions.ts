@@ -131,7 +131,7 @@ export async function moveCategory(
 }
 
 /**
- * 거래가 없으면 지우고, 거래가 있으면 지우지 않고 숨긴다(기존 거래와 통계를 지키기 위해).
+ * 거래·생활비 사용 내역이 없으면 지우고, 있으면 지우지 않고 숨긴다(기존 내역과 통계를 지키기 위해).
  */
 export async function removeCategory(id: number): Promise<CategoryResult> {
   await requireUser();
@@ -142,7 +142,8 @@ export async function removeCategory(id: number): Promise<CategoryResult> {
     const deleted = await db.query(
       `DELETE FROM categories
         WHERE id = $1
-          AND NOT EXISTS (SELECT 1 FROM transactions WHERE category_id = $1)`,
+          AND NOT EXISTS (SELECT 1 FROM transactions WHERE category_id = $1)
+          AND NOT EXISTS (SELECT 1 FROM living_expenses WHERE category_id = $1)`,
       [id],
     );
     if ((deleted.rowCount ?? 0) > 0) {
@@ -170,7 +171,7 @@ export async function removeCategory(id: number): Promise<CategoryResult> {
   refresh();
   return {
     ok: true,
-    message: "이 카테고리로 입력한 거래가 있어 삭제하지 않고 숨겼어요. 기존 거래와 통계는 그대로예요.",
+    message: "이 카테고리로 입력한 거래나 생활비 사용 내역이 있어 삭제하지 않고 숨겼어요. 기존 내역과 통계는 그대로예요.",
   };
 }
 

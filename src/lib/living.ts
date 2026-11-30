@@ -41,10 +41,14 @@ export async function listLivingExpenses(
 ): Promise<LivingExpense[]> {
   const { start, end } = monthRange(month);
   const { rows } = await getDb().query<LivingExpense>(
-    `SELECT id, spent_on::text AS "spentOn", amount, memo
-       FROM living_expenses
-      WHERE user_id = $1 AND spent_on >= $2 AND spent_on < $3
-      ORDER BY spent_on DESC, id DESC`,
+    `SELECT e.id, e.spent_on::text AS "spentOn", e.amount, e.memo,
+            e.category_id AS "categoryId",
+            COALESCE(c.name, '') AS "categoryName",
+            COALESCE(c.icon, '') AS "categoryIcon"
+       FROM living_expenses e
+       LEFT JOIN categories c ON c.id = e.category_id
+      WHERE e.user_id = $1 AND e.spent_on >= $2 AND e.spent_on < $3
+      ORDER BY e.spent_on DESC, e.id DESC`,
     [userId, start, end],
   );
   return rows;

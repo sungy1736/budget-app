@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/empty-state";
 import { LivingExpenseForm, LivingExpenseList } from "@/components/living-expense-manager";
 import { MonthNav } from "@/components/month-nav";
 import { MonthlyTrend } from "@/components/monthly-trend";
-import { Narrow } from "@/components/narrow";
 import { PageHeader } from "@/components/page-header";
 import { isMonth, todayInSeoul } from "@/lib/date";
 import {
@@ -24,12 +23,13 @@ const TREND_MONTHS = 6;
 
 export default function LivingPage({ searchParams }: PageProps<"/living">) {
   return (
-    <Narrow>
+    // 사용 내역 표(내용·금액·날짜)가 옆으로 스크롤되지 않도록 다른 좁은 화면(max-w-xl)보다 넓게 쓴다.
+    <div className="mx-auto flex w-full flex-1 flex-col md:max-w-3xl">
       <PageHeader title="생활비" />
       <Suspense fallback={<LivingSkeleton />}>
         <LivingContent searchParams={searchParams} />
       </Suspense>
-    </Narrow>
+    </div>
   );
 }
 
@@ -42,7 +42,8 @@ async function LivingContent({
   const today = todayInSeoul();
   const month = isMonth(params.month) ? params.month : today.slice(0, 7);
 
-  const category = pickLivingCategory(await listCategories());
+  const categories = await listCategories();
+  const category = pickLivingCategory(categories);
   if (!category) {
     return (
       <EmptyState
@@ -72,14 +73,14 @@ async function LivingContent({
         status={status}
         allocationCount={allocation.count}
       />
-      <LivingExpenseForm month={month} today={today} />
+      <LivingExpenseForm month={month} today={today} categories={categories} />
       <DailySpending
         month={month}
         totals={totalsByDate(expenses)}
         monthlyBudget={allocation.total}
         today={today}
       />
-      <LivingExpenseList month={month} expenses={expenses} />
+      <LivingExpenseList month={month} expenses={expenses} categories={categories} />
       <MonthlyTrend rows={monthly} currentMonth={today.slice(0, 7)} />
     </>
   );

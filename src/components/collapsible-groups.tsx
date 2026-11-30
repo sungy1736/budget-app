@@ -36,11 +36,14 @@ export function CollapsibleGroups({
   items,
   variant,
   before,
+  minWidth = TABLE_MIN_WIDTH,
 }: {
   items: GroupItem[];
   variant: "cards" | "table";
   /** 첫 묶음 위에 한 번만 보여 줄 내용(표 머리글) */
   before?: ReactNode;
+  /** table일 때 표의 최소 폭(Tailwind min-w 클래스). 열이 적은 표는 더 좁게 줄 수 있다. */
+  minWidth?: string;
 }) {
   const baseId = useId();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -76,7 +79,7 @@ export function CollapsibleGroups({
 
       {/* relative: 표 안의 sr-only(절대 위치) 요소가 스크롤 영역 밖으로 나가 페이지 폭을 늘리지 않게 한다. */}
       <div className={isTable ? "relative overflow-x-auto" : ""}>
-        <div className={isTable ? TABLE_MIN_WIDTH : "flex flex-col gap-5"}>
+        <div className={isTable ? minWidth : "flex flex-col gap-5"}>
           {before}
           {items.map((item) => {
             const open = !collapsed.has(item.key);

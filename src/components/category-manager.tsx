@@ -87,7 +87,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                       <div className="flex flex-col gap-2">
                         <p className="text-sm font-medium">
                           &lsquo;{category.name}&rsquo;을(를) 삭제할까요? 이 카테고리로 입력한
-                          거래가 있으면 삭제하지 않고 숨겨요.
+                          거래나 생활비 사용 내역이 있으면 삭제하지 않고 숨겨요.
                         </p>
                         <div className="flex gap-2">
                           <button

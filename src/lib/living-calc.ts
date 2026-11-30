@@ -68,16 +68,30 @@ export type LivingExpense = {
   /** "YYYY-MM-DD" */
   spentOn: string;
   amount: number;
+  /** 사용처(내용) */
   memo: string;
+  /** 카테고리. 카테고리를 붙이기 전에 입력한 내역은 null */
+  categoryId: number | null;
+  /** 카테고리 이름·아이콘. 카테고리가 없으면 빈 문자열 */
+  categoryName: string;
+  categoryIcon: string;
 };
 
-export type DailyTotal = { date: string; total: number };
+export type DailyTotal = {
+  date: string;
+  total: number;
+  /** 그날 입력한 사용 내역 수 */
+  count: number;
+};
 
 /** 사용 내역을 날짜별 합계로 묶는다(입력 순서를 유지하므로, 최신 날짜순으로 받으면 최신 날짜가 위). */
 export function totalsByDate(expenses: LivingExpense[]): DailyTotal[] {
-  const map = new Map<string, number>();
+  const map = new Map<string, { total: number; count: number }>();
   for (const item of expenses) {
-    map.set(item.spentOn, (map.get(item.spentOn) ?? 0) + item.amount);
+    const entry = map.get(item.spentOn) ?? { total: 0, count: 0 };
+    entry.total += item.amount;
+    entry.count += 1;
+    map.set(item.spentOn, entry);
   }
-  return [...map.entries()].map(([date, total]) => ({ date, total }));
+  return [...map.entries()].map(([date, { total, count }]) => ({ date, total, count }));
 }

@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/lib/db";
-import { parseLivingExpenseInput } from "@/lib/living-input";
+import { getDb, PG_FOREIGN_KEY_VIOLATION } from "@/lib/db";
+import { MAX_LIVING_ROWS, parseLivingExpenseInput, type LivingExpenseInput } from "@/lib/living-input";
 import { requireUser } from "@/lib/session";
 import { parseId } from "@/lib/transaction-input";
 
@@ -13,44 +13,87 @@ import { parseId } from "@/lib/transaction-input";
 
 const NOT_FOUND = "이미 삭제되었거나 없는 내역이에요.";
 const FAILED = "처리하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const BAD_CATEGORY = "선택한 카테고리를 사용할 수 없어요. 다시 선택해 주세요.";
 
 export type LivingResult = { ok: true } | { ok: false; error: string };
-
-/** 입력 칸 상태. saveCount가 늘면 입력 칸이 비워지고, lastDate는 이어서 같은 날짜로 입력하기 쉽게 돌려준다. */
-export type LivingAddState = {
-  error: string | null;
-  saveCount: number;
-  lastDate: string | null;
-};
 
 function refresh() {
   revalidatePath("/living");
 }
 
-export async function createLivingExpense(
-  previous: LivingAddState,
-  formData: FormData,
-): Promise<LivingAddState> {
+export type LivingBulkResult =
+  | {
+      ok: true;
+      count: number;
+      /** 저장한 내역이 속한 달("YYYY-MM"), 오래된 달부터 */
+      months: string[];
+    }
+  | {
+      ok: false;
+      error: string;
+      /** 문제가 있는 줄(0부터, 보낸 줄 기준). 줄과 상관없는 오류면 없다. */
+      rowIndex?: number;
+    };
+
+/**
+ * 사용 내역 여러 건을 한 번에 등록한다. 모든 줄을 검증한 뒤 한꺼번에 저장하므로,
+ * 한 줄이라도 잘못되면 아무것도 저장하지 않고 그 줄을 알려 준다.
+ */
+export async function createLivingExpenses(rowsInput: unknown): Promise<LivingBulkResult> {
   const user = await requireUser();
-  const parsed = parseLivingExpenseInput(
-    formData.get("spentOn"),
-    formData.get("amount"),
-    formData.get("memo"),
-  );
-  if (!parsed.ok) return { ...previous, error: parsed.error };
+  if (!Array.isArray(rowsInput) || rowsInput.length === 0) {
+    return { ok: false, error: "등록할 내역이 없어요." };
+  }
+  if (rowsInput.length > MAX_LIVING_ROWS) {
+    return { ok: false, error: `한 번에 ${MAX_LIVING_ROWS}건까지 등록할 수 있어요.` };
+  }
+
+  const values: LivingExpenseInput[] = [];
+  for (const [index, item] of rowsInput.entries()) {
+    const row = (item ?? {}) as Record<string, unknown>;
+    const parsed = parseLivingExpenseInput(row.spentOn, row.amount, row.memo, row.categoryId);
+    if (!parsed.ok) return { ok: false, error: parsed.error, rowIndex: index };
+    values.push(parsed.value);
+  }
+
+  // 카테고리는 설정 > 카테고리의 지출 카테고리(숨기지 않은 것)만 쓸 수 있다.
+  try {
+    const ids = [...new Set(values.map((value) => value.categoryId))];
+    const { rows: found } = await getDb().query<{ id: number }>(
+      `SELECT id FROM categories WHERE id = ANY($1::int[]) AND type = 'expense' AND archived_at IS NULL`,
+      [ids],
+    );
+    const usable = new Set(found.map((row) => row.id));
+    const badIndex = values.findIndex((value) => !usable.has(value.categoryId));
+    if (badIndex !== -1) return { ok: false, error: BAD_CATEGORY, rowIndex: badIndex };
+  } catch (error) {
+    console.error("생활비 카테고리 확인 실패", error);
+    return { ok: false, error: FAILED };
+  }
 
   try {
     await getDb().query(
-      `INSERT INTO living_expenses (user_id, spent_on, amount, memo)
-       VALUES ($1, $2, $3, $4)`,
-      [user.id, parsed.value.spentOn, parsed.value.amount, parsed.value.memo],
+      `INSERT INTO living_expenses (user_id, spent_on, amount, memo, category_id)
+       SELECT $1, t.spent_on, t.amount, t.memo, t.category_id
+         FROM unnest($2::date[], $3::int[], $4::text[], $5::int[]) AS t(spent_on, amount, memo, category_id)`,
+      [
+        user.id,
+        values.map((value) => value.spentOn),
+        values.map((value) => value.amount),
+        values.map((value) => value.memo),
+        values.map((value) => value.categoryId),
+      ],
     );
   } catch (error) {
-    console.error("생활비 사용 내역 저장 실패", error);
-    return { ...previous, error: FAILED };
+    if ((error as { code?: string }).code === PG_FOREIGN_KEY_VIOLATION) {
+      return { ok: false, error: BAD_CATEGORY };
+    }
+    console.error("생활비 사용 내역 여러 건 저장 실패", error);
+    return { ok: false, error: FAILED };
   }
   refresh();
-  return { error: null, saveCount: previous.saveCount + 1, lastDate: parsed.value.spentOn };
+  const months = [...new Set(values.map((value) => value.spentOn.slice(0, 7)))].sort();
+  return { ok: true, count: values.length, months };
 }
 
 export async function updateLivingExpense(
@@ -58,21 +101,42 @@ export async function updateLivingExpense(
   spentOn: string,
   amountText: string,
   memo: string,
+  categoryId: string | number,
 ): Promise<LivingResult> {
   const user = await requireUser();
   if (parseId(String(id)) === null) return { ok: false, error: NOT_FOUND };
-  const parsed = parseLivingExpenseInput(spentOn, amountText, memo);
+  const parsed = parseLivingExpenseInput(spentOn, amountText, memo, categoryId);
   if (!parsed.ok) return parsed;
 
   try {
+    // 지출 카테고리만 쓸 수 있다. 숨긴 카테고리는 이 내역이 이미 쓰고 있을 때만 그대로 둘 수 있다.
     const result = await getDb().query(
-      `UPDATE living_expenses
-          SET spent_on = $1, amount = $2, memo = $3, updated_at = now()
-        WHERE id = $4 AND user_id = $5`,
-      [parsed.value.spentOn, parsed.value.amount, parsed.value.memo, id, user.id],
+      `UPDATE living_expenses e
+          SET spent_on = $1, amount = $2, memo = $3, category_id = $4, updated_at = now()
+        WHERE e.id = $5 AND e.user_id = $6
+          AND EXISTS (
+            SELECT 1 FROM categories c
+             WHERE c.id = $4 AND c.type = 'expense'
+               AND (c.archived_at IS NULL OR c.id = e.category_id)
+          )`,
+      [
+        parsed.value.spentOn,
+        parsed.value.amount,
+        parsed.value.memo,
+        parsed.value.categoryId,
+        id,
+        user.id,
+      ],
     );
-    if ((result.rowCount ?? 0) === 0) return { ok: false, error: NOT_FOUND };
+    if ((result.rowCount ?? 0) === 0) {
+      // 내 내역이 있는데 바뀌지 않았다면 카테고리 때문이다.
+      const { rows } = await getDb().query("SELECT 1 FROM living_expenses WHERE id = $1 AND user_id = $2", [id, user.id]);
+      return { ok: false, error: rows.length > 0 ? BAD_CATEGORY : NOT_FOUND };
+    }
   } catch (error) {
+    if ((error as { code?: string }).code === PG_FOREIGN_KEY_VIOLATION) {
+      return { ok: false, error: BAD_CATEGORY };
+    }
     console.error("생활비 사용 내역 수정 실패", error);
     return { ok: false, error: FAILED };
   }
