@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkPending } from "@/components/link-pending";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -33,6 +34,17 @@ const historyTab: NavItem = {
   ),
 };
 
+const livingTab: NavItem = {
+  href: "/living",
+  label: "생활비",
+  icon: (
+    <Icon>
+      <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+    </Icon>
+  ),
+};
+
 const statsTab: NavItem = {
   href: "/stats",
   label: "통계",
@@ -61,12 +73,13 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+      className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
         active ? "text-accent" : "text-muted hover:text-foreground"
       }`}
     >
       {item.icon}
       {item.label}
+      <LinkPending variant="bar" />
     </Link>
   );
 }
@@ -84,8 +97,9 @@ export function BottomNav() {
       aria-label="주 메뉴"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto grid max-w-md grid-cols-3 items-center md:max-w-xl">
+      <div className="mx-auto grid max-w-md grid-cols-4 items-center md:max-w-xl">
         <TabLink item={historyTab} active={isActive(historyTab.href)} />
+        <TabLink item={livingTab} active={isActive(livingTab.href)} />
         <TabLink item={statsTab} active={isActive(statsTab.href)} />
         <TabLink item={settingsTab} active={isActive(settingsTab.href)} />
       </div>
