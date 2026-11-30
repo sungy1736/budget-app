@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteCardTransaction, updateCardLabel, updateCardNote } from "@/app/cards/actions";
+import { deleteCardTransaction, updateCardLabel, updateCardNote, updateCardNotes } from "@/app/cards/actions";
 import { MAX_LABEL_LENGTH, NOTE_OPTIONS, NO_NOTE_LABEL } from "@/lib/card-import";
 import type { CardTransaction } from "@/lib/cards";
 import { issuerName } from "@/lib/card-issuers";
@@ -26,10 +26,10 @@ import { formatWon } from "@/lib/format";
 const smallButton =
   "shrink-0 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium transition-colors hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-// 넓은 화면의 한 줄 칸 구성: 일자 | 카드사 | 사용처 | 금액 | 분류 | 비고 | 삭제
+// 넓은 화면의 한 줄 칸 구성: (선택) | 일자 | 카드사 | 사용처 | 금액 | 분류 | 비고 | 삭제
 // 사용처는 남는 폭을 쓰되 넘치는 글자는 말줄임(…)으로 줄인다(전체 이름은 마우스를 올리면 보인다).
 const ROW_GRID =
-  "md:grid md:grid-cols-[3rem_2.75rem_minmax(0,1fr)_6rem_6.5rem_6.5rem_3.5rem] md:gap-3";
+  "md:grid md:grid-cols-[1.25rem_3rem_2.75rem_minmax(0,1fr)_6rem_6.5rem_6.5rem_3.5rem] md:gap-3";
 
 const inputClass =
   "min-w-0 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm outline-none focus:border-accent disabled:opacity-60";
@@ -38,7 +38,16 @@ const inputClass =
  * 카드 내역 한 줄. 분류(자동으로 채워지는 값, 입력칸)와 비고(카드를 쓴 사람, 선택 상자)를 바로 고치고
  * (분류는 입력을 마치면, 비고는 고르는 즉시 저장), 삭제는 확인 후 한다.
  */
-function CardRow({ item }: { item: CardTransaction }) {
+function CardRow({
+  item,
+  selected,
+  onSelect,
+}: {
+  item: CardTransaction;
+  /** 여러 줄 비고 바꾸기를 위해 골라 둔 줄인지 */
+  selected: boolean;
+  onSelect: (checked: boolean) => void;
+}) {
   const [pending, startTransition] = useTransition();
   const [label, setLabel] = useState(item.label);
   const [note, setNote] = useState(item.note);
@@ -112,6 +121,13 @@ function CardRow({ item }: { item: CardTransaction }) {
       {/* 폰: 위 줄(일자·카드사·사용처·금액)과 아래 줄(분류·비고·삭제). 넓은 화면: 한 줄(ROW_GRID). */}
       <div className={`flex flex-col gap-1.5 ${ROW_GRID} md:items-center`}>
         <div className="flex items-center gap-2 md:contents">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(event) => onSelect(event.target.checked)}
+            aria-label={`${shortDate(item.usedOn)} ${item.merchant} 선택`}
+            className="size-4 shrink-0 md:justify-self-center"
+          />
           <span className="w-11 shrink-0 text-sm tabular-nums text-muted md:w-auto">{shortDate(item.usedOn)}</span>
           <span
             className={`shrink-0 rounded-md px-1.5 py-0.5 text-center text-xs font-semibold md:justify-self-start ${
@@ -252,6 +268,11 @@ export function CardList({ month, transactions }: { month: string; transactions:
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [panelOpen, setPanelOpen] = useState(false);
+  // 여러 줄 비고 바꾸기용 선택. 필터로 가려진 줄은 바뀌지 않도록 아래에서 보이는 줄만 센다.
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
+  const [bulkPending, startBulk] = useTransition();
+  const [bulkMessage, setBulkMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   // 한 달 내역은 많아야 수백 건이라 렌더링마다 바로 거르고 정렬해도 충분히 빠르다.
   const options = filterOptions(transactions);
@@ -264,6 +285,49 @@ export function CardList({ month, transactions }: { month: string; transactions:
   const panelCount =
     (effective.issuer ? 1 : 0) + (effective.label ? 1 : 0) + (effective.note ? 1 : 0) + (effective.usedMonth ? 1 : 0);
   const shownTotal = shown.reduce((sum, item) => sum + item.amount, 0);
+  const selectedIds = shown.filter((item) => selected.has(item.id)).map((item) => item.id);
+  const allSelected = shown.length > 0 && selectedIds.length === shown.length;
+
+  function toggleOne(id: number, checked: boolean) {
+    setBulkMessage(null);
+    setSelected((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function toggleAll(checked: boolean) {
+    setBulkMessage(null);
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const item of shown) {
+        if (checked) next.add(item.id);
+        else next.delete(item.id);
+      }
+      return next;
+    });
+  }
+
+  function applyBulkNote() {
+    if (bulkNote === null || selectedIds.length === 0) return;
+    const note = bulkNote;
+    setBulkMessage(null);
+    startBulk(async () => {
+      const result = await updateCardNotes(selectedIds, note);
+      if (!result.ok) {
+        setBulkMessage({ kind: "error", text: result.error });
+        return;
+      }
+      setBulkMessage({
+        kind: "ok",
+        text: `${result.count}건의 비고를 '${note || NO_NOTE_LABEL}'(으)로 바꿨어요.`,
+      });
+      setSelected(new Set());
+      setBulkNote(null);
+    });
+  }
 
   function update(patch: Partial<Filters>) {
     setFilters({ ...effective, ...patch });
@@ -390,6 +454,17 @@ export function CardList({ month, transactions }: { month: string; transactions:
             </div>
 
             <div className="flex min-h-8 items-center justify-between gap-3 text-sm">
+              <label className="flex shrink-0 items-center gap-2 text-muted md:hidden">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  disabled={shown.length === 0}
+                  onChange={(event) => toggleAll(event.target.checked)}
+                  aria-label="보이는 내역 전체 선택(폰)"
+                  className="size-4"
+                />
+                전체
+              </label>
               <p role="status" className="min-w-0 truncate text-muted">
                 {activeCount > 0
                   ? `조건에 맞는 내역 ${shown.length}건 · 합계 ${formatWon(shownTotal)}`
@@ -407,6 +482,65 @@ export function CardList({ month, transactions }: { month: string; transactions:
             </div>
           </div>
 
+          {/* 고른 줄이 있으면 나타나는 일괄 변경 줄. 스크롤해도 위에 붙어 있어서 아래쪽 줄을 골라도 바로 쓸 수 있다. */}
+          {(selectedIds.length > 0 || bulkMessage) && (
+            <div
+              role="region"
+              aria-label="선택한 내역 한꺼번에 바꾸기"
+              className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-accent bg-background p-2.5 text-sm shadow-sm"
+            >
+              {selectedIds.length > 0 ? (
+                <>
+                  <span className="font-semibold">{selectedIds.length}건 선택</span>
+                  <select
+                    value={bulkNote ?? "-"}
+                    onChange={(event) => setBulkNote(event.target.value)}
+                    disabled={bulkPending}
+                    aria-label="한꺼번에 바꿀 비고"
+                    className={`${inputClass} ${bulkNote === null ? "text-muted" : ""}`}
+                  >
+                    <option value="-" disabled>
+                      비고 고르기
+                    </option>
+                    <option value="">{NO_NOTE_LABEL}</option>
+                    {NOTE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={applyBulkNote}
+                    disabled={bulkPending || bulkNote === null}
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    {bulkPending ? "바꾸는 중…" : "비고 바꾸기"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelected(new Set());
+                      setBulkMessage(null);
+                    }}
+                    disabled={bulkPending}
+                    className={smallButton}
+                  >
+                    선택 해제
+                  </button>
+                </>
+              ) : null}
+              {bulkMessage && (
+                <span
+                  role={bulkMessage.kind === "error" ? "alert" : "status"}
+                  className={`font-medium ${bulkMessage.kind === "error" ? "text-expense" : "text-income"}`}
+                >
+                  {bulkMessage.text}
+                </span>
+              )}
+            </div>
+          )}
+
           {shown.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
               조건에 맞는 내역이 없어요.
@@ -417,6 +551,13 @@ export function CardList({ month, transactions }: { month: string; transactions:
               <div
                 className={`hidden border-b border-border bg-surface px-4 py-1.5 md:items-center ${ROW_GRID}`}
               >
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={(event) => toggleAll(event.target.checked)}
+                  aria-label="보이는 내역 전체 선택"
+                  className="size-4 justify-self-center"
+                />
                 <SortHeader sortKey="date" sort={sort} onSort={(key) => setSort(nextSort(sort, key))} />
                 <SortHeader sortKey="issuer" sort={sort} onSort={(key) => setSort(nextSort(sort, key))} />
                 <SortHeader sortKey="merchant" sort={sort} onSort={(key) => setSort(nextSort(sort, key))} />
@@ -432,8 +573,13 @@ export function CardList({ month, transactions }: { month: string; transactions:
               </div>
               <ul className="divide-y divide-border">
                 {shown.map((item) => (
-                  <li key={item.id}>
-                    <CardRow item={item} />
+                  // 분류·비고가 서버에서 바뀌면(일괄 변경 등) 줄을 새로 만들어 입력 칸이 새 값을 보이게 한다.
+                  <li key={`${item.id}|${item.label}|${item.note}`} className={selected.has(item.id) ? "bg-accent/5" : ""}>
+                    <CardRow
+                      item={item}
+                      selected={selected.has(item.id)}
+                      onSelect={(checked) => toggleOne(item.id, checked)}
+                    />
                   </li>
                 ))}
               </ul>

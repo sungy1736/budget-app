@@ -7,6 +7,7 @@ import {
   markNewRows,
   MAX_LABEL_LENGTH,
   isNoteOption,
+  MAX_IMPORT_ROWS,
   NOTE_OPTIONS,
   parseImportRows,
   type ImportRow,
@@ -268,6 +269,41 @@ export async function updateCardNote(id: number, noteInput: string): Promise<Car
   }
   revalidatePath("/cards");
   return { ok: true };
+}
+
+export type BulkNoteResult = { ok: true; count: number } | { ok: false; error: string };
+
+/**
+ * 고른 여러 줄의 비고를 한 번에 바꾼다. 선택지(NOTE_OPTIONS) 중 하나이거나 빈 값("선택없음")만 받고,
+ * 내 줄만 바뀐다(다른 사람 줄의 id가 섞여 있어도 건너뛴다).
+ */
+export async function updateCardNotes(ids: unknown, noteInput: unknown): Promise<BulkNoteResult> {
+  const user = await requireUser();
+  if (!Array.isArray(ids) || ids.length === 0) return { ok: false, error: "바꿀 내역을 선택해 주세요." };
+  if (ids.length > MAX_IMPORT_ROWS) {
+    return { ok: false, error: `한 번에 ${MAX_IMPORT_ROWS}건까지 바꿀 수 있어요.` };
+  }
+  const cleanIds: number[] = [];
+  for (const id of ids) {
+    if (typeof id !== "number" || parseId(String(id)) === null) return { ok: false, error: NOT_FOUND };
+    cleanIds.push(id);
+  }
+  const note = typeof noteInput === "string" ? noteInput.trim() : "";
+  if (note !== "" && !isNoteOption(note)) {
+    return { ok: false, error: `비고는 ${NOTE_OPTIONS.join(", ")} 중에서 골라 주세요.` };
+  }
+
+  try {
+    const result = await getDb().query(
+      "UPDATE card_transactions SET note = $1 WHERE user_id = $2 AND id = ANY($3::int[])",
+      [note, user.id, cleanIds],
+    );
+    revalidatePath("/cards");
+    return { ok: true, count: result.rowCount ?? 0 };
+  } catch (error) {
+    console.error("카드내역 비고 일괄 변경 실패", error);
+    return { ok: false, error: FAILED };
+  }
 }
 
 export async function deleteCardTransaction(id: number): Promise<CardResult> {
