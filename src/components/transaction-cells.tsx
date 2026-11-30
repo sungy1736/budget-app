@@ -8,7 +8,7 @@ import { formatMonthDay } from "@/lib/date";
 import { formatNumber } from "@/lib/format";
 import type { TransactionRow } from "@/lib/transactions";
 
-export const cellClass = `${CELL_DIVIDER} px-3 py-2.5 font-semibold`;
+export const cellClass = `${CELL_DIVIDER} px-3 py-1.5 font-semibold`;
 
 /** 표의 읽기 전용 셀. 서버·클라이언트 어디서든 쓸 수 있는 순수 컴포넌트다. */
 export function ViewCell({ column, row }: { column: ColumnKey; row: TransactionRow }) {

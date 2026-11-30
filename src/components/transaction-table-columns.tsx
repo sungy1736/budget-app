@@ -163,7 +163,7 @@ export function TableHeaderRow({ columns }: { columns: ColumnKey[] }) {
         <th
           key={column}
           scope="col"
-          className={`${CELL_DIVIDER} px-3 py-2 font-medium ${
+          className={`${CELL_DIVIDER} px-3 py-1.5 font-medium ${
             column === "amount" ? "text-right" : ""
           }`}
         >
@@ -177,7 +177,7 @@ export function TableHeaderRow({ columns }: { columns: ColumnKey[] }) {
           </span>
         </th>
       ))}
-      <th scope="col" className={`${CELL_DIVIDER} px-3 py-2`}>
+      <th scope="col" className={`${CELL_DIVIDER} px-3 py-1.5`}>
         <span className="sr-only">수정</span>
       </th>
     </tr>

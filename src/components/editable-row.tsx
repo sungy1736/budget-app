@@ -93,7 +93,7 @@ export function EditableRow({
         {columns.map((column) => (
           <ViewCell key={column} column={column} row={row} />
         ))}
-        <td className={`${CELL_DIVIDER} px-1 py-1 text-center`}>
+        <td className={`${CELL_DIVIDER} px-1 py-0.5 text-center`}>
           <button
             type="button"
             onClick={(event) => {

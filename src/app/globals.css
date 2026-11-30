@@ -60,13 +60,13 @@
  */
 @media (min-width: 768px) {
   html {
-    font-size: 112.5%; /* 18px */
+    font-size: 106.25%; /* 17px */
   }
 }
 
 @media (min-width: 1280px) {
   html {
-    font-size: 125%; /* 20px */
+    font-size: 112.5%; /* 18px */
   }
 }
 

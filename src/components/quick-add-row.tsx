@@ -22,7 +22,7 @@ function AddButton() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full whitespace-nowrap rounded-lg bg-accent px-2 py-1.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="w-full whitespace-nowrap rounded-lg bg-accent px-2 py-1 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {pending ? "…" : "추가"}
     </button>

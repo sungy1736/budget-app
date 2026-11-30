@@ -30,7 +30,7 @@ export type RowInputValues = {
 };
 
 const cellInput =
-  "w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm font-semibold outline-none transition-colors placeholder:font-normal focus:border-accent";
+  "w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1 text-sm font-semibold outline-none transition-colors placeholder:font-normal focus:border-accent";
 
 // 계좌·자금행방 자동완성 목록(datalist)은 내역 화면에서 한 번만 그린다.
 export const ACCOUNT_LIST_ID = "row-account-options";
