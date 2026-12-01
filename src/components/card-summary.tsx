@@ -17,9 +17,12 @@ const NO_LABEL_NAME = "미분류";
 export function CardSummary({
   month,
   transactions,
+  fixed,
 }: {
   month: string;
   transactions: CardTransaction[];
+  /** 고정지출(카드 결제)로 알아본 줄의 개수와 합계. 없으면 보여 주지 않는다. */
+  fixed?: { count: number; total: number };
 }) {
   const total = transactions.reduce((sum, item) => sum + item.amount, 0);
   const unlabeled = transactions.filter((item) => item.label === "").length;
@@ -42,6 +45,11 @@ export function CardSummary({
         {dates.length > 0 && ` · 이용기간 ${shortDate(dates[0])} ~ ${shortDate(dates[dates.length - 1])}`}
         {unlabeled > 0 && ` · 분류하지 않은 내역 ${unlabeled}건`}
       </p>
+      {fixed && fixed.count > 0 && (
+        <p className="mt-1 text-sm text-muted">
+          이 중 고정지출 {fixed.count}건 {formatWon(fixed.total)}
+        </p>
+      )}
       {groups.length > 0 && (
         <ul className="mt-4 flex flex-col gap-2.5">
           {groups.map(([label, amount]) => (

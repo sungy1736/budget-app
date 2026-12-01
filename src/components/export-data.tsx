@@ -124,28 +124,28 @@ export function ExportData() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <label className="flex items-center gap-2">
-          <span className="font-medium">시작 달</span>
+          <span className="font-medium">시작 기간</span>
           <input
             type="month"
             value={from}
             disabled={busy}
             onChange={(event) => setFrom(event.target.value)}
-            aria-label="시작 달"
+            aria-label="시작 기간"
             className={inputClass}
           />
         </label>
         <label className="flex items-center gap-2">
-          <span className="font-medium">끝 달</span>
+          <span className="font-medium">끝 기간</span>
           <input
             type="month"
             value={to}
             disabled={busy}
             onChange={(event) => setTo(event.target.value)}
-            aria-label="끝 달"
+            aria-label="끝 기간"
             className={inputClass}
           />
         </label>
-        <span className="text-muted">비워 두면 전체예요.</span>
+        <span className="text-muted">달을 고르면 설정한 월 시작일 기준 그 기간이에요. 비워 두면 전체예요.</span>
       </div>
       <button
         type="button"

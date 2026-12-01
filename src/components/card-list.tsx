@@ -40,10 +40,13 @@ const inputClass =
  */
 function CardRow({
   item,
+  fixedName,
   selected,
   onSelect,
 }: {
   item: CardTransaction;
+  /** 고정지출(카드 결제)로 알아본 줄이면 그 이름 */
+  fixedName?: string;
   /** 여러 줄 비고 바꾸기를 위해 골라 둔 줄인지 */
   selected: boolean;
   onSelect: (checked: boolean) => void;
@@ -137,7 +140,17 @@ function CardRow({
             {issuerName(item.issuer)}
           </span>
           <span className="min-w-0 flex-1" title={item.kind && item.kind !== "일시불" ? `${item.merchant} (${item.kind})` : item.merchant}>
-            <span className="block truncate text-sm">{item.merchant}</span>
+            <span className="block truncate text-sm">
+              {item.merchant}
+              {fixedName && (
+                <span
+                  title={`고정지출: ${fixedName}`}
+                  className="ml-1.5 rounded bg-accent/10 px-1 py-0.5 align-middle text-[0.65rem] font-semibold text-accent"
+                >
+                  고정
+                </span>
+              )}
+            </span>
             {item.kind && item.kind !== "일시불" && (
               <span className="block truncate text-xs text-muted">{item.kind}</span>
             )}
@@ -264,7 +277,16 @@ function SortHeader({
  * 그 달(청구월)의 카드 내역 목록. 한 줄마다 일자·카드사·사용처·금액·비고를 보여 준다.
  * 열 제목을 눌러 정렬하고(폰은 정렬 선택), 카드사·비고·이용월·검색어로 좁힌다. 모두 브라우저에서 바로 처리한다.
  */
-export function CardList({ month, transactions }: { month: string; transactions: CardTransaction[] }) {
+export function CardList({
+  month,
+  transactions,
+  fixedNames = {},
+}: {
+  month: string;
+  transactions: CardTransaction[];
+  /** 고정지출(카드 결제)로 알아본 줄 id → 고정지출 이름 */
+  fixedNames?: Record<number, string>;
+}) {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -577,6 +599,7 @@ export function CardList({ month, transactions }: { month: string; transactions:
                   <li key={`${item.id}|${item.label}|${item.note}`} className={selected.has(item.id) ? "bg-accent/5" : ""}>
                     <CardRow
                       item={item}
+                      fixedName={fixedNames[item.id]}
                       selected={selected.has(item.id)}
                       onSelect={(checked) => toggleOne(item.id, checked)}
                     />

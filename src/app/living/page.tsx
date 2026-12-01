@@ -8,11 +8,13 @@ import { MonthNav } from "@/components/month-nav";
 import { MonthlyTrend } from "@/components/monthly-trend";
 import { PageHeader } from "@/components/page-header";
 import { isMonth, todayInSeoul } from "@/lib/date";
+import { currentPeriodKey, formatPeriodLabel, getPeriod } from "@/lib/period";
+import { getPeriodSettings } from "@/lib/period-settings";
 import {
   listLivingExpenses,
   listMonthlyLiving,
   pickLivingCategory,
-  sumMonthlyAllocation,
+  resolveLivingBudget,
 } from "@/lib/living";
 import { budgetStatus, totalsByDate } from "@/lib/living-calc";
 import { requireUser } from "@/lib/session";
@@ -40,7 +42,10 @@ async function LivingContent({
   const params = await searchParams;
   await connection(); // 오늘 날짜는 요청 시점에만 알 수 있다.
   const today = todayInSeoul();
-  const month = isMonth(params.month) ? params.month : today.slice(0, 7);
+  // 기간은 설정(월 시작일·달별 예외)에 따른다. 설정이 없으면 달력 월이다.
+  const settings = await getPeriodSettings(user.id);
+  const month = isMonth(params.month) ? params.month : currentPeriodKey(settings, today);
+  const period = getPeriod(settings, month);
 
   const categories = await listCategories();
   const category = pickLivingCategory(categories);
@@ -54,34 +59,36 @@ async function LivingContent({
   }
 
   const [expenses, allocation, monthly] = await Promise.all([
-    listLivingExpenses(user.id, month),
-    sumMonthlyAllocation(user.id, category.id, month),
-    listMonthlyLiving(user.id, category.id, month, TREND_MONTHS),
+    listLivingExpenses(user.id, period),
+    resolveLivingBudget(user.id, category.id, settings, period),
+    listMonthlyLiving(user.id, category.id, month, TREND_MONTHS, settings),
   ]);
 
   // 한 달 생활비는 내역에 입력한 생활비 합계, 사용 금액은 이 화면에 입력한 사용 내역의 합계다.
   const spent = expenses.reduce((sum, item) => sum + item.amount, 0);
-  const status = budgetStatus({ budget: allocation.total, spent, month, today });
+  const status = budgetStatus({ budget: allocation.total, spent, period, today });
 
   return (
     <>
-      <MonthNav month={month} hrefForMonth={(target) => `/living?month=${target}`} />
+      <MonthNav month={month} period={period} hrefForMonth={(target) => `/living?month=${target}`} />
       <BudgetCard
         categoryName={category.name}
         categoryId={category.id}
         month={month}
+        periodLabel={formatPeriodLabel(period)}
         status={status}
         allocationCount={allocation.count}
+        source={allocation.source}
       />
-      <LivingExpenseForm month={month} today={today} categories={categories} />
+      <LivingExpenseForm period={period} settings={settings} today={today} categories={categories} />
       <DailySpending
-        month={month}
+        period={period}
         totals={totalsByDate(expenses)}
         monthlyBudget={allocation.total}
         today={today}
       />
-      <LivingExpenseList month={month} expenses={expenses} categories={categories} />
-      <MonthlyTrend rows={monthly} currentMonth={today.slice(0, 7)} />
+      <LivingExpenseList periodLabel={formatPeriodLabel(period)} expenses={expenses} categories={categories} />
+      <MonthlyTrend rows={monthly} currentMonth={currentPeriodKey(settings, today)} />
     </>
   );
 }

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, PG_FOREIGN_KEY_VIOLATION } from "@/lib/db";
+import { periodKeyForDate } from "@/lib/period";
+import { getPeriodSettings } from "@/lib/period-settings";
 import { requireUser } from "@/lib/session";
 import {
   parseId,
@@ -92,7 +94,9 @@ export async function updateTransaction(
     return { error: result.error };
   }
   revalidatePath("/");
-  redirect(`/?month=${result.occurredOn.slice(0, 7)}`);
+  const user = await requireUser();
+  const settings = await getPeriodSettings(user.id);
+  redirect(`/?month=${periodKeyForDate(settings, result.occurredOn)}`);
 }
 
 export async function deleteTransaction(id: number): Promise<FormState> {
@@ -101,7 +105,9 @@ export async function deleteTransaction(id: number): Promise<FormState> {
     return { error: result.error };
   }
   revalidatePath("/");
-  redirect(`/?month=${result.occurredOn.slice(0, 7)}`);
+  const user = await requireUser();
+  const settings = await getPeriodSettings(user.id);
+  redirect(`/?month=${periodKeyForDate(settings, result.occurredOn)}`);
 }
 
 // ---- 표 안에서 줄을 바로 고칠 때(큰 화면)용: 화면을 이동하지 않고 목록만 갱신한다 ----

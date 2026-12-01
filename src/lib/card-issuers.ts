@@ -5,6 +5,9 @@ const ISSUER_NAMES: Record<string, string> = {
   hyundai: "현대",
 };
 
+/** 지원하는 카드사 구분(issuer) 목록 */
+export const ISSUER_KEYS: string[] = Object.keys(ISSUER_NAMES);
+
 export function issuerName(issuer: string): string {
   return ISSUER_NAMES[issuer] ?? issuer;
 }

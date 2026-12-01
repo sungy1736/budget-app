@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
-import { monthRange } from "@/lib/date";
+import { getPeriod, type PeriodSettings } from "@/lib/period";
 
 // 엑셀로 내보낼 데이터의 조회. 모두 userId 조건(user_id)으로 실행한다.
 // userId는 로그인 세션에서 얻은 값만 넘긴다. 월 범위를 주지 않으면 전체다.
@@ -32,15 +32,16 @@ export type ExportData = {
   }[];
 };
 
-/** from·to는 "YYYY-MM"(둘 다 포함). 비우면 그쪽 끝은 제한하지 않는다. */
+/** from·to는 기간 이름("YYYY-MM", 둘 다 포함). 비우면 그쪽 끝은 제한하지 않는다. */
 export async function getExportData(
   userId: string,
   from: string | null,
   to: string | null,
+  settings: PeriodSettings,
 ): Promise<ExportData | { error: "too-many" }> {
   const db = getDb();
-  const startDate = from ? monthRange(from).start : null;
-  const endDate = to ? monthRange(to).end : null; // end는 다음 달 1일(미포함)
+  const startDate = from ? getPeriod(settings, from).start : null;
+  const endDate = to ? getPeriod(settings, to).end : null; // end는 다음 기간의 시작일(미포함)
 
   const [transactions, living, cards] = await Promise.all([
     db.query<ExportData["transactions"][number]>(

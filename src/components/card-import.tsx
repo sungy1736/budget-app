@@ -13,6 +13,7 @@ import {
 import { issuerCardName } from "@/lib/card-issuers";
 import { readStatementFile } from "@/lib/card-parsers/read-file";
 import { formatMonthLabel, isMonth, isValidDate } from "@/lib/date";
+import { periodKeyForDate, periodStart, type PeriodSettings } from "@/lib/period";
 import { formatWon } from "@/lib/format";
 
 // 엑셀 파일 크기 제한. 카드사 파일은 보통 수십~수백 KB라서 넉넉하다.
@@ -66,7 +67,22 @@ function shortDate(date: string): string {
  * 카드사 엑셀을 올려 카드 사용 내역을 만든다.
  * 파일은 이 브라우저 안에서만 읽고 버린다(서버로 보내지도, 저장하지도 않는다). 서버에는 확인을 마친 줄만 보낸다.
  */
-export function CardImport({ categories }: { categories: ExpenseCategoryOption[] }) {
+/**
+ * 카드값 지출 날짜의 기본값: 그 기간의 시작일(급여일). 기간을 따로 정하지 않았다면(달력 월) 예전처럼 그 달 25일로 한다.
+ */
+function defaultPayDate(settings: PeriodSettings, billingMonth: string): string {
+  const custom = settings.startDay !== 1 || settings.overrides[billingMonth]?.startDate;
+  return custom ? periodStart(settings, billingMonth) : `${billingMonth}-25`;
+}
+
+export function CardImport({
+  categories,
+  settings,
+}: {
+  categories: ExpenseCategoryOption[];
+  /** 기간 설정. 카드값 지출 날짜의 기본값(그 기간의 시작일 = 급여일)과 이동 링크에 쓴다. */
+  settings: PeriodSettings;
+}) {
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -117,8 +133,8 @@ export function CardImport({ categories }: { categories: ExpenseCategoryOption[]
       billingMonth: defaultBillingMonth(statement),
       expenseOn: true,
       expenseCategory: defaultExpenseCategory(categories),
-      // 카드값은 보통 25일쯤 빠져나간다. 날짜는 미리보기에서 고친다.
-      payDate: `${defaultBillingMonth(statement)}-25`,
+      // 카드값은 보통 급여일(기간의 시작일)에 빠져나간다. 날짜는 미리보기에서 고친다.
+      payDate: defaultPayDate(settings, defaultBillingMonth(statement)),
       items: statement.rows.map((row, index) => ({
         row,
         isNew: preview.items[index].isNew,
@@ -197,7 +213,7 @@ export function CardImport({ categories }: { categories: ExpenseCategoryOption[]
             {expense.status === "created"
               ? `내역에 ${cardName} ${formatMonthLabel(billingMonth)} 청구분 ${formatWon(expense.amount)}을 지출로 등록했어요(${shortDate(expense.date)}).`
               : `내역에 이미 있는 ${cardName} ${formatMonthLabel(billingMonth)} 청구분 지출의 금액을 ${formatWon(expense.amount)}으로 맞췄어요.`}{" "}
-            <Link href={`/?month=${expense.date.slice(0, 7)}`} className="font-medium text-accent hover:underline">
+            <Link href={`/?month=${periodKeyForDate(settings, expense.date)}`} className="font-medium text-accent hover:underline">
               내역에서 보기
             </Link>
           </p>
@@ -285,10 +301,10 @@ export function CardImport({ categories }: { categories: ExpenseCategoryOption[]
               setStage((current) => {
                 if (current.kind !== "preview") return current;
                 const next = event.target.value;
-                // 지출 날짜가 아직 청구월 안에 있으면 날짜도 새 청구월의 같은 날로 옮긴다.
+                // 지출 날짜를 아직 바꾸지 않았으면(기본값이면) 새 청구월 기간의 시작일로 옮긴다.
                 const payDate =
-                  isMonth(next) && current.payDate.startsWith(current.billingMonth)
-                    ? next + current.payDate.slice(7)
+                  isMonth(next) && current.payDate === defaultPayDate(settings, current.billingMonth)
+                    ? defaultPayDate(settings, next)
                     : current.payDate;
                 return { ...current, billingMonth: next, payDate };
               })

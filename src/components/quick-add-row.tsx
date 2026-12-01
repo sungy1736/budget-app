@@ -12,7 +12,7 @@ import {
   TableColGroup,
   TableHeaderRow,
 } from "@/components/transaction-table-columns";
-import { formatMonthLabel } from "@/lib/date";
+import { formatPeriodLabel, getPeriod, periodKeyForDate, type PeriodSettings } from "@/lib/period";
 import type { Category } from "@/lib/transactions";
 import type { TransactionType } from "@/lib/transaction-input";
 
@@ -69,11 +69,14 @@ export function QuickAddRow({
   categories,
   today,
   month,
+  settings,
 }: {
   categories: Category[];
   today: string;
-  /** 지금 내역 화면에 보이는 달(YYYY-MM) */
+  /** 지금 내역 화면에 보이는 기간 이름(시작하는 달 YYYY-MM) */
   month: string;
+  /** 기간 설정. 저장한 거래가 다른 기간에 속할 때 그 기간으로 가는 링크를 만드는 데 쓴다. */
+  settings: PeriodSettings;
 }) {
   const [state, formAction] = useActionState(quickAddTransaction, {
     error: null,
@@ -81,7 +84,8 @@ export function QuickAddRow({
     lastDate: null,
   });
   const [type, setType] = useState<TransactionType>("expense");
-  const savedMonth = state.lastDate?.slice(0, 7) ?? null;
+  // 방금 저장한 거래가 속한 기간(설정한 시작일 기준)
+  const savedMonth = state.lastDate ? periodKeyForDate(settings, state.lastDate) : null;
   const isExpense = type === "expense";
   const toggleType = () => setType(isExpense ? "income" : "expense");
 
@@ -104,7 +108,7 @@ export function QuickAddRow({
       )}
       {!state.error && savedMonth && savedMonth !== month && (
         <p role="status" className="mt-2 text-sm text-muted">
-          {formatMonthLabel(savedMonth)} 거래로 저장했어요.{" "}
+          {formatPeriodLabel(getPeriod(settings, savedMonth))} 거래로 저장했어요.{" "}
           <Link
             href={`/?month=${savedMonth}`}
             className="font-medium text-accent underline"

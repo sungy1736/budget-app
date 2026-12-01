@@ -1,3 +1,5 @@
+import { daysBetween } from "@/lib/period";
+
 // 생활비 화면의 계산. 날짜는 "YYYY-MM-DD"·"YYYY-MM" 문자열로만 다룬다(시간대 문제를 피하기 위해).
 
 /** 그 달의 날짜 수 */
@@ -35,16 +37,18 @@ export type BudgetStatus = {
   dailyAverage: number;
 };
 
+/** 기간(시작일 포함, 끝 미포함)을 기준으로 남은 금액·하루 사용 가능 금액 등을 계산한다. 달력 월도 같은 모양이다. */
 export function budgetStatus(input: {
   budget: number;
   spent: number;
-  month: string;
+  period: { start: string; end: string; days: number };
   today: string;
 }): BudgetStatus {
-  const { budget, spent, month, today } = input;
-  const phase = monthPhase(month, today);
-  const totalDays = daysInMonth(month);
-  const todayDay = Number(today.slice(8, 10));
+  const { budget, spent, period, today } = input;
+  const phase: MonthPhase = today < period.start ? "future" : today >= period.end ? "past" : "current";
+  const totalDays = period.days;
+  // 오늘이 이 기간의 며칠째인지(첫날이 1)
+  const todayDay = phase === "current" ? daysBetween(period.start, today) + 1 : 0;
 
   const daysLeft = phase === "current" ? totalDays - todayDay + 1 : 0;
   const elapsedDays = phase === "past" ? totalDays : phase === "current" ? todayDay : 0;

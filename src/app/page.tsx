@@ -11,6 +11,8 @@ import { ACCOUNT_LIST_ID, ROUTE_LIST_ID } from "@/components/row-input-cells";
 import { HistoryList } from "@/components/transaction-list";
 import { INPUT_COLUMNS } from "@/components/transaction-table-columns";
 import { isMonth, todayInSeoul } from "@/lib/date";
+import { currentPeriodKey, getPeriod } from "@/lib/period";
+import { getPeriodSettings } from "@/lib/period-settings";
 import { formatWon } from "@/lib/format";
 import {
   activeFilterCount,
@@ -24,7 +26,7 @@ import { summarize } from "@/lib/summary";
 import {
   listCategories,
   listSuggestions,
-  listTransactionsByMonth,
+  listTransactionsByRange,
 } from "@/lib/transactions";
 
 export default function HistoryPage({ searchParams }: PageProps<"/">) {
@@ -46,16 +48,19 @@ async function HistoryContent({
   await connection(); // 오늘 날짜는 요청 시점에만 알 수 있다.
   const today = todayInSeoul();
 
-  // 없거나 형식이 틀린 month는 이번 달로 돌린다. 필터 조건은 알 수 없는 값을 쓰지 않은 것으로 본다.
-  const month = isMonth(params.month) ? params.month : today.slice(0, 7);
+  // 없거나 형식이 틀린 month는 지금 기간으로 돌린다. 필터 조건은 알 수 없는 값을 쓰지 않은 것으로 본다.
+  // 기간은 설정(월 시작일·달별 예외)에 따른다. 설정이 없으면 달력 월이다.
+  const settings = await getPeriodSettings(user.id);
+  const month = isMonth(params.month) ? params.month : currentPeriodKey(settings, today);
+  const period = getPeriod(settings, month);
   const filters = parseFilters(params);
 
   // 카테고리·자동완성 목록은 표의 줄 바로 수정, 입력 행, 필터가 함께 쓴다.
   const [monthRows, categories, suggestions, glance] = await Promise.all([
-    listTransactionsByMonth(month, user.id),
+    listTransactionsByRange(period, user.id),
     listCategories(),
     listSuggestions(user.id),
-    getMonthGlance(user.id, month, today),
+    getMonthGlance(user.id, month, today, settings),
   ]);
   const rows = applyFilters(monthRows, filters);
   const filtered = activeFilterCount(filters) > 0;
@@ -76,11 +81,11 @@ async function HistoryContent({
     <>
       {/* 월 이동·요약은 좁은 열이 읽기 좋고, 거래 표는 열이 많아 넓게 쓴다. */}
       <div className="mx-auto w-full md:max-w-xl">
-        <MonthNav month={month} hrefForMonth={(target) => historyHref(target, filters)} />
+        <MonthNav month={month} period={period} hrefForMonth={(target) => historyHref(target, filters)} />
         <MonthSummary summary={summarize(monthRows)} />
         <HomeGlance month={month} glance={glance} />
       </div>
-      <QuickAddRow categories={categories} today={today} month={month} />
+      <QuickAddRow categories={categories} today={today} month={month} settings={settings} />
       <HistoryFilterBar
         month={month}
         filters={filters}

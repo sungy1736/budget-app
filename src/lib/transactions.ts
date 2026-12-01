@@ -1,6 +1,5 @@
 import "server-only";
 import { getDb } from "@/lib/db";
-import { monthRange } from "@/lib/date";
 import type { TransactionKind, TransactionType } from "@/lib/transaction-input";
 
 export type Category = {
@@ -125,12 +124,12 @@ const ROW_SELECT = `
     FROM transactions t
     JOIN categories c ON c.id = t.category_id`;
 
-/** 해당 월(YYYY-MM)의 거래를 최신 날짜 순으로 가져온다. */
-export async function listTransactionsByMonth(
-  month: string,
+/** 기간(시작일 포함, 끝 미포함 "YYYY-MM-DD")의 거래를 최신 날짜 순으로 가져온다. */
+export async function listTransactionsByRange(
+  range: { start: string; end: string },
   userId: string,
 ): Promise<TransactionRow[]> {
-  const { start, end } = monthRange(month);
+  const { start, end } = range;
   const { rows } = await getDb().query<TransactionRow>(
     `${ROW_SELECT}
       WHERE t.user_id = $1 AND t.occurred_on >= $2 AND t.occurred_on < $3

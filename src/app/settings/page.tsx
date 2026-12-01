@@ -28,6 +28,34 @@ export default function SettingsPage() {
             →
           </span>
         </Link>
+        <Link
+          href="/settings/period"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>
+            <span className="block font-semibold">생활비 기간 설정</span>
+            <span className="block text-sm text-muted">
+              월 시작일(급여일)과 한 달 생활비를 정하면 내역·생활비·카드가 그 기간으로 보여요
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-muted">
+            →
+          </span>
+        </Link>
+        <Link
+          href="/settings/fixed"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>
+            <span className="block font-semibold">고정지출</span>
+            <span className="block text-sm text-muted">
+              매달 나가는 돈(계좌 출금·카드 결제)을 등록하고 이번 기간 입력 여부를 확인해요
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-muted">
+            →
+          </span>
+        </Link>
         <ExportData />
       </div>
     </Narrow>

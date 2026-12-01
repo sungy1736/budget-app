@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb, PG_FOREIGN_KEY_VIOLATION } from "@/lib/db";
+import { periodKeyForDate } from "@/lib/period";
+import { getPeriodSettings } from "@/lib/period-settings";
 import { MAX_LIVING_ROWS, parseLivingExpenseInput, type LivingExpenseInput } from "@/lib/living-input";
 import { requireUser } from "@/lib/session";
 import { parseId } from "@/lib/transaction-input";
@@ -25,7 +27,7 @@ export type LivingBulkResult =
   | {
       ok: true;
       count: number;
-      /** 저장한 내역이 속한 달("YYYY-MM"), 오래된 달부터 */
+      /** 저장한 내역이 속한 기간 이름(시작하는 달 "YYYY-MM"), 오래된 기간부터 */
       months: string[];
     }
   | {
@@ -92,7 +94,9 @@ export async function createLivingExpenses(rowsInput: unknown): Promise<LivingBu
     return { ok: false, error: FAILED };
   }
   refresh();
-  const months = [...new Set(values.map((value) => value.spentOn.slice(0, 7)))].sort();
+  // 저장한 내역이 속한 기간(설정한 시작일 기준)
+  const settings = await getPeriodSettings(user.id);
+  const months = [...new Set(values.map((value) => periodKeyForDate(settings, value.spentOn)))].sort();
   return { ok: true, count: values.length, months };
 }
 

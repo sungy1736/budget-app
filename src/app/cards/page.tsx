@@ -8,7 +8,11 @@ import { MonthNav } from "@/components/month-nav";
 import { PageHeader } from "@/components/page-header";
 import { listBillingTotals, listCardTransactions } from "@/lib/cards";
 import { listCategories } from "@/lib/transactions";
+import { matchFixedCard } from "@/lib/fixed-calc";
+import { listFixedExpenses } from "@/lib/fixed-expenses";
 import { isMonth, todayInSeoul } from "@/lib/date";
+import { currentPeriodKey, getPeriod } from "@/lib/period";
+import { getPeriodSettings } from "@/lib/period-settings";
 import { requireUser } from "@/lib/session";
 
 export default function CardsPage({ searchParams }: PageProps<"/cards">) {
@@ -27,13 +31,27 @@ async function CardsContent({ searchParams }: Pick<PageProps<"/cards">, "searchP
   const user = await requireUser(); // 로그인하지 않았으면 여기서 로그인 화면으로 이동한다.
   const params = await searchParams;
   await connection(); // 오늘 날짜는 요청 시점에만 알 수 있다.
-  const month = isMonth(params.month) ? params.month : todayInSeoul().slice(0, 7);
+  // 카드값은 청구월(그 달 25일 결제 등) 기준이고, 기간 이름과 같은 이름의 청구월을 보여 준다.
+  const settings = await getPeriodSettings(user.id);
+  const month = isMonth(params.month) ? params.month : currentPeriodKey(settings, todayInSeoul());
+  const period = getPeriod(settings, month);
 
-  const [transactions, totals, categories] = await Promise.all([
+  const [transactions, totals, categories, fixedItems] = await Promise.all([
     listCardTransactions(user.id, month),
     listBillingTotals(user.id),
     listCategories(),
+    listFixedExpenses(user.id),
   ]);
+  // 고정지출(카드 결제)로 알아본 줄: 줄 id → 고정지출 이름
+  const fixedNames: Record<number, string> = {};
+  let fixedTotal = 0;
+  for (const transaction of transactions) {
+    const match = matchFixedCard(fixedItems, transaction);
+    if (match) {
+      fixedNames[transaction.id] = match.name;
+      fixedTotal += transaction.amount;
+    }
+  }
   // 카드값을 지출로 등록할 때 고를 수 있는 카테고리(숨기지 않은 지출 카테고리)
   const expenseCategories = categories
     .filter((category) => category.type === "expense" && !category.archived)
@@ -41,10 +59,14 @@ async function CardsContent({ searchParams }: Pick<PageProps<"/cards">, "searchP
 
   return (
     <>
-      <MonthNav month={month} hrefForMonth={(target) => `/cards?month=${target}`} />
-      <CardSummary month={month} transactions={transactions} />
-      <CardImport categories={expenseCategories} />
-      <CardList key={month} month={month} transactions={transactions} />
+      <MonthNav month={month} period={period} hrefForMonth={(target) => `/cards?month=${target}`} />
+      <CardSummary
+        month={month}
+        transactions={transactions}
+        fixed={{ count: Object.keys(fixedNames).length, total: fixedTotal }}
+      />
+      <CardImport categories={expenseCategories} settings={settings} />
+      <CardList key={month} month={month} transactions={transactions} fixedNames={fixedNames} />
       <CardTotals month={month} transactions={transactions} totals={totals} />
     </>
   );

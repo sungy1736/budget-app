@@ -12,7 +12,8 @@ import {
   LivingTableBody,
   LivingTableHead,
 } from "@/components/living-table";
-import { formatDayLabel, formatMonthLabel } from "@/lib/date";
+import { formatDayLabel } from "@/lib/date";
+import { formatPeriodLabel, getPeriod, inPeriod, type Period, type PeriodSettings } from "@/lib/period";
 import { formatAmountInput, formatWon } from "@/lib/format";
 import { totalsByDate, type LivingExpense } from "@/lib/living-calc";
 import { MAX_LIVING_ROWS } from "@/lib/living-input";
@@ -74,18 +75,22 @@ function isFilled(row: DraftRow): boolean {
  * 폰은 내용을 위에, 금액·날짜를 아래에 둔 카드 줄이 된다. 같은 상태를 쓰므로 입력 칸은 하나만 그려진다.
  */
 function AddForm({
-  month,
+  period,
+  settings,
   today,
   categories,
 }: {
-  month: string;
+  /** 지금 보고 있는 기간. 입력 날짜의 기본값은 오늘(기간 안이면) 또는 기간의 첫날이다. */
+  period: Period;
+  /** 기간 설정. 저장한 날짜가 다른 기간에 속할 때 그 기간 이름을 알려 주는 데 쓴다. */
+  settings: PeriodSettings;
   today: string;
   /** 설정 > 카테고리의 카테고리(지출 카테고리 중 숨기지 않은 것만 고를 수 있다) */
   categories: Category[];
 }) {
   const choices = selectableCategories(categories, "expense", "");
-  // 보고 있는 달이 이번 달이면 오늘, 아니면 그 달 1일을 기본 날짜로 한다.
-  const defaultDate = today.startsWith(month) ? today : `${month}-01`;
+  // 보고 있는 기간이 오늘을 포함하면 오늘, 아니면 그 기간의 첫날을 기본 날짜로 한다.
+  const defaultDate = inPeriod(period, today) ? today : period.start;
   const [rows, setRows] = useState<DraftRow[]>(() =>
     Array.from({ length: START_ROWS }, () => newRow(defaultDate)),
   );
@@ -158,7 +163,7 @@ function AddForm({
     });
   }
 
-  const otherMonths = savedMonths?.filter((saved) => saved !== month) ?? [];
+  const otherMonths = savedMonths?.filter((saved) => saved !== period.key) ?? [];
 
   // 큰 화면에서는 칸마다 왼쪽 구분선과 안쪽 여백을 주어 표처럼 보이게 한다.
   const cell = `md:border-l md:border-border md:p-1.5`;
@@ -347,7 +352,7 @@ function AddForm({
               href={`/living?month=${saved}`}
               className="mr-2 font-medium text-accent underline"
             >
-              {formatMonthLabel(saved)} 보기
+              {formatPeriodLabel(getPeriod(settings, saved))} 보기
             </Link>
           ))}
         </p>
@@ -541,15 +546,17 @@ function ExpenseRow({ item, categories }: { item: LivingExpense; categories: Cat
 
 /** 사용 내역 추가 폼. 달이 바뀌면 입력 상태를 새로 시작한다(key). */
 export function LivingExpenseForm({
-  month,
+  period,
+  settings,
   today,
   categories,
 }: {
-  month: string;
+  period: Period;
+  settings: PeriodSettings;
   today: string;
   categories: Category[];
 }) {
-  return <AddForm key={month} month={month} today={today} categories={categories} />;
+  return <AddForm key={period.key} period={period} settings={settings} today={today} categories={categories} />;
 }
 
 /**
@@ -557,12 +564,13 @@ export function LivingExpenseForm({
  * 큰 화면은 내역 화면과 같은 표(머리글 한 번, 날짜마다 표), 폰은 카드 줄로 보여 준다.
  */
 export function LivingExpenseList({
-  month,
+  periodLabel,
   expenses,
   categories,
 }: {
-  month: string;
-  /** 보고 있는 달의 사용 내역(최신 날짜순) */
+  /** 화면에 보이는 기간 이름 */
+  periodLabel: string;
+  /** 보고 있는 기간의 사용 내역(최신 날짜순) */
   expenses: LivingExpense[];
   /** 수정할 때 고를 수 있는 카테고리 */
   categories: Category[];
@@ -576,7 +584,7 @@ export function LivingExpenseList({
   return (
     <section aria-label="사용 내역" className="mb-6">
       <h2 className="mb-3 text-lg font-bold">
-        {formatMonthLabel(month)} 사용 내역{" "}
+        {periodLabel} 사용 내역{" "}
         <span className="text-sm font-normal text-muted">{expenses.length}건</span>
       </h2>
 

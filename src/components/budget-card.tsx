@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { formatMonthLabel } from "@/lib/date";
 import { formatWon } from "@/lib/format";
 import type { BudgetStatus } from "@/lib/living-calc";
 
@@ -22,15 +21,22 @@ export function BudgetCard({
   categoryName,
   categoryId,
   month,
+  periodLabel,
   status,
   allocationCount,
+  source,
 }: {
   categoryName: string;
   categoryId: number;
+  /** 기간 이름(시작하는 달) */
   month: string;
+  /** 화면에 보이는 기간 이름("2026년 11월" 또는 "11/25 ~ 12/24") */
+  periodLabel: string;
   status: BudgetStatus;
-  /** 한 달 생활비를 이루는 내역 거래 건수 */
+  /** 한 달 생활비를 이루는 내역 거래 건수(설정한 금액을 쓰면 0) */
   allocationCount: number;
+  /** 한 달 생활비를 어디서 가져왔는지: 설정에서 정한 금액 또는 내역에 입력한 합계 */
+  source: "setting" | "entries";
 }) {
   const hasBudget = status.budget > 0;
   const barPercent = Math.min(status.percent, 100);
@@ -40,7 +46,7 @@ export function BudgetCard({
       aria-label="한 달 생활비"
       className="mb-6 rounded-2xl border border-border bg-surface p-4"
     >
-      <h2 className="font-bold">{formatMonthLabel(month)} 생활비</h2>
+      <h2 className="font-bold">{periodLabel} 생활비</h2>
 
       {hasBudget ? (
         <>
@@ -72,21 +78,34 @@ export function BudgetCard({
           </p>
           <p className="mt-2 text-sm">{hint(status)}</p>
           <p className="mt-3 text-xs text-muted">
-            한 달 생활비는 내역에 입력한 &lsquo;{categoryName}&rsquo; {allocationCount}건의
-            합계예요.{" "}
-            <Link
-              href={`/?month=${month}&category=${categoryId}`}
-              className="font-medium text-accent underline"
-            >
-              내역에서 보기
-            </Link>
+            {source === "setting" ? (
+              <>
+                한 달 생활비는 설정에서 정한 금액이에요.{" "}
+                <Link href="/settings/period" className="font-medium text-accent underline">
+                  기간·금액 설정
+                </Link>
+              </>
+            ) : (
+              <>
+                한 달 생활비는 내역에 입력한 &lsquo;{categoryName}&rsquo; {allocationCount}건의 합계예요.{" "}
+                <Link
+                  href={`/?month=${month}&category=${categoryId}`}
+                  className="font-medium text-accent underline"
+                >
+                  내역에서 보기
+                </Link>
+              </>
+            )}
           </p>
         </>
       ) : (
         <>
           <p className="mt-3 text-sm">
-            이 달 내역에 &lsquo;{categoryName}&rsquo; 카테고리로 입력한 금액이 없어요. 내역에 입력하면
-            그 합계가 한 달 생활비가 돼요.
+            이 기간의 한 달 생활비가 정해지지 않았어요.{" "}
+            <Link href="/settings/period" className="font-medium text-accent underline">
+              설정에서 금액을 정하거나
+            </Link>
+            , 내역에 &lsquo;{categoryName}&rsquo; 카테고리로 입력하면 그 합계가 한 달 생활비가 돼요.
           </p>
           <p className="mt-1 text-sm text-muted">
             지금까지 사용한 금액은 {formatWon(status.spent)}이에요.

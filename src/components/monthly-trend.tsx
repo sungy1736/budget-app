@@ -1,11 +1,6 @@
 import type { MonthlyLiving } from "@/lib/living";
 import { formatWon } from "@/lib/format";
 
-/** "2026-11" → "11월" */
-function shortMonth(month: string): string {
-  return `${Number(month.slice(5, 7))}월`;
-}
-
 /**
  * 최근 몇 달의 월별 사용 금액. 막대 길이는 실제로 쓴 금액이고,
  * 그 달의 한 달 생활비(내역에 입력한 생활비 합계)가 있으면 세로 선으로 표시한다.
@@ -16,7 +11,7 @@ export function MonthlyTrend({
   currentMonth,
 }: {
   rows: MonthlyLiving[];
-  /** 지금 진행 중인 달(YYYY-MM). 그 달 막대 옆에 '진행 중'을 표시한다. */
+  /** 지금 진행 중인 기간 이름(YYYY-MM). 그 기간 막대 옆에 '진행 중'을 표시한다. */
   currentMonth: string;
 }) {
   const scale = Math.max(1, ...rows.map((row) => Math.max(row.spent, row.budget)));
@@ -29,8 +24,8 @@ export function MonthlyTrend({
     <section aria-label="월별 추이" className="mb-6">
       <h2 className="mb-1 text-lg font-bold">월별 추이</h2>
       <p className="mb-3 text-sm text-muted">
-        최근 {rows.length}개월 실제로 쓴 금액이에요.
-        {average > 0 && ` 사용 내역이 있던 ${spendMonths.length}개월 평균은 ${formatWon(average)}이에요.`}
+        최근 {rows.length}개 기간 실제로 쓴 금액이에요.
+        {average > 0 && ` 사용 내역이 있던 ${spendMonths.length}개 기간 평균은 ${formatWon(average)}이에요.`}
       </p>
       <ul className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
         {rows.map((row) => {
@@ -39,7 +34,7 @@ export function MonthlyTrend({
             <li key={row.month}>
               <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium">
-                  {shortMonth(row.month)}
+                  {row.label}
                   {row.month === currentMonth && (
                     <span className="ml-1 text-xs font-normal text-muted">진행 중</span>
                   )}
@@ -55,7 +50,7 @@ export function MonthlyTrend({
               </div>
               <div
                 role="img"
-                aria-label={`${shortMonth(row.month)} ${formatWon(row.spent)}${
+                aria-label={`${row.label} ${formatWon(row.spent)}${
                   row.budget > 0 ? `, 한 달 생활비 ${formatWon(row.budget)}` : ""
                 }`}
                 className="relative h-2.5 rounded-full bg-border"
@@ -75,7 +70,7 @@ export function MonthlyTrend({
           );
         })}
       </ul>
-      <p className="mt-2 text-xs text-muted">검은 세로선은 그 달의 한 달 생활비예요.</p>
+      <p className="mt-2 text-xs text-muted">검은 세로선은 그 기간의 한 달 생활비예요.</p>
     </section>
   );
 }
