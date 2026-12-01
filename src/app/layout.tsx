@@ -3,31 +3,19 @@ import localFont from "next/font/local";
 import { BottomNav } from "@/components/bottom-nav";
 import "./globals.css";
 
-// G마켓 산스(Gmarket Sans). 한글·영문·숫자를 모두 한 폰트로 그려 글자 모양이 섞이지 않게 한다.
-// 굵기는 두 가지(Medium·Bold)만 싣는다: 보통·중간·약간 굵게(400~600)는 Medium, 굵게(700~)는 Bold.
-// 파일은 한글 완성형 중 KS X 1001의 2,350자와 나머지 글자(영문·숫자·기호 등)만 남긴 부분 집합이라
-// 원본(약 600KB)보다 훨씬 작다. 부분 집합에 없는 아주 드문 한글은 아래 fallback 글꼴로 그려진다.
-// 자세한 출처·라이선스는 src/app/fonts/README.md에 적어 두었다.
-const gmarketSans = localFont({
+// Pretendard. 한글·영문·숫자를 모두 한 폰트로 그려 글자 모양이 섞이지 않는다.
+// 굵기는 보통(400)·중간(500)·약간 굵게(600)·굵게(700) 네 가지를 싣는다. 숫자 폭을 맞추는 tnum(tabular-nums)도 들어 있다.
+// 파일은 한글 완성형 중 KS X 1001의 2,350자와 라틴·기호·구두점 등만 남긴 부분 집합이라 원본(약 780KB)보다 작다.
+// 부분 집합에 없는 아주 드문 한글은 아래 fallback 글꼴로 그려진다. 출처·라이선스는 src/app/fonts/README.md 참고.
+const pretendard = localFont({
   src: [
-    { path: "./fonts/GmarketSans-Medium.woff2", weight: "400 600", style: "normal" },
-    { path: "./fonts/GmarketSans-Bold.woff2", weight: "700 900", style: "normal" },
+    { path: "./fonts/Pretendard-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Pretendard-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Pretendard-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/Pretendard-Bold.woff2", weight: "700", style: "normal" },
   ],
-  variable: "--font-gmarket-sans",
+  variable: "--font-pretendard",
   display: "swap",
-  // 이 글꼴에는 띄어쓰기(공백) 글리프가 없다. 자동 대체 글꼴(Arial)이 끼어들면 기기마다 띄어쓰기 폭이 달라지므로 끄고,
-  // 아래 gmarketSpace가 공백을 맡게 한다.
-  adjustFontFallback: false,
-});
-
-// 공백(U+0020)과 줄바꿈 없는 공백(U+00A0)만 들어 있는 아주 작은 글꼴(약 0.5KB). 폭은 0.32em으로, 기기와 상관없이 같다.
-// 글꼴 목록에서 gmarketSans 바로 뒤에 두어, gmarketSans에 없는 공백을 이 글꼴이 그린다(globals.css의 --font-sans).
-const gmarketSpace = localFont({
-  src: "./fonts/GmarketSans-Space.woff2",
-  weight: "400 900",
-  variable: "--font-gmarket-space",
-  display: "swap",
-  adjustFontFallback: false,
   fallback: ["Apple SD Gothic Neo", "Malgun Gothic", "system-ui", "sans-serif"],
 });
 
@@ -56,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       data-theme="light"
       suppressHydrationWarning
-      className={`${gmarketSans.variable} ${gmarketSpace.variable} h-full antialiased`}
+      className={`${pretendard.variable} h-full antialiased`}
     >
       <head>
         {/* 저장된 테마를 화면이 그려지기 전에 적용해 깜빡임을 막는다. */}

@@ -50,23 +50,38 @@
   --color-fixed-fg: var(--fixed-fg);
   --color-variable-bg: var(--variable-bg);
   --color-variable-fg: var(--variable-fg);
-  --font-sans: var(--font-gmarket-sans), var(--font-gmarket-space), "Apple SD Gothic Neo",
-    "Malgun Gothic", system-ui, sans-serif;
+  --font-sans: var(--font-pretendard), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 
 /*
- * 폰(768px 미만)은 기본 16px. 태블릿·데스크톱에서는 기준 글자 크기를 키워
+ * 폰(768px 미만)은 기본 15px. 태블릿·데스크톱에서는 기준 글자 크기를 키워
  * rem으로 정의된 글자·여백·아이콘·최대 폭이 함께 커지게 한다.
  */
+html {
+  font-size: 93.75%; /* 15px */
+}
+
 @media (min-width: 768px) {
   html {
-    font-size: 106.25%; /* 17px */
+    font-size: 100%; /* 16px */
   }
 }
 
 @media (min-width: 1280px) {
   html {
-    font-size: 112.5%; /* 18px */
+    font-size: 106.25%; /* 17px */
+  }
+}
+
+/*
+ * 폰에서 입력 칸의 글자가 16px보다 작으면 아이폰이 칸을 누를 때 화면을 확대한다.
+ * 기준 글자 크기를 줄여도 입력 칸은 16px로 고정한다(체크박스·라디오 제외).
+ */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 
