@@ -51,7 +51,6 @@ function parseExpenseTarget(input: unknown): ExpenseTarget | null | "invalid" {
 function revalidateExpensePages() {
   revalidatePath("/");
   revalidatePath("/living");
-  revalidatePath("/stats");
 }
 
 export type PreviewItem = { isNew: boolean; label: string };
