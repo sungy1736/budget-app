@@ -4,11 +4,14 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isAllowedEmail } from "@/lib/allowed-user";
 import { getAuth } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo";
 
 export type SessionUser = {
   id: string;
   name: string;
   email: string;
+  /** 데모 모드의 임시 사용자 */
+  isDemo: boolean;
 };
 
 /**
@@ -23,11 +26,14 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   // 허용 목록은 가입 때뿐 아니라 요청마다 다시 확인한다(목록에서 뺀 계정을 바로 막기 위해).
-  if (!isAllowedEmail(session.user.email)) return null;
+  // 데모 모드에서는 임시 사용자도 받는다. 데모 모드가 꺼진 배포에서는 임시 사용자 세션이 있어도 들어오지 못한다.
+  const isDemo = isDemoMode() && session.user.isAnonymous === true;
+  if (!isDemo && !isAllowedEmail(session.user.email)) return null;
   return {
     id: session.user.id,
     name: session.user.name,
     email: session.user.email,
+    isDemo,
   };
 });
 

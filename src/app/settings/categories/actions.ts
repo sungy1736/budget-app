@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb, PG_FOREIGN_KEY_VIOLATION } from "@/lib/db";
 import { isTransactionType, parseCategoryInput } from "@/lib/category-input";
+import { DEMO_BLOCKED_MESSAGE } from "@/lib/demo";
 import { requireUser } from "@/lib/session";
 import { parseId } from "@/lib/transaction-input";
 
@@ -22,6 +23,7 @@ function refresh() {
   // 카테고리는 입력 칸과 내역 화면 모두에서 쓴다.
   revalidatePath("/settings/categories");
   revalidatePath("/");
+  revalidatePath("/history");
   revalidatePath("/new");
 }
 
@@ -30,7 +32,7 @@ export async function createCategory(
   icon: string,
   name: string,
 ): Promise<CategoryResult> {
-  await requireUser();
+  if ((await requireUser()).isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   if (!isTransactionType(type)) return { ok: false, error: "수입 또는 지출을 선택해 주세요." };
   const parsed = parseCategoryInput(name, icon);
   if (!parsed.ok) return parsed;
@@ -58,7 +60,7 @@ export async function updateCategory(
   icon: string,
   name: string,
 ): Promise<CategoryResult> {
-  await requireUser();
+  if ((await requireUser()).isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   if (parseId(String(id)) === null) return { ok: false, error: NOT_FOUND };
   const parsed = parseCategoryInput(name, icon);
   if (!parsed.ok) return parsed;
@@ -85,7 +87,7 @@ export async function moveCategory(
   id: number,
   direction: "up" | "down",
 ): Promise<CategoryResult> {
-  await requireUser();
+  if ((await requireUser()).isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   if (parseId(String(id)) === null || (direction !== "up" && direction !== "down")) {
     return { ok: false, error: NOT_FOUND };
   }
@@ -134,7 +136,7 @@ export async function moveCategory(
  * 거래·생활비 사용 내역이 없으면 지우고, 있으면 지우지 않고 숨긴다(기존 내역과 통계를 지키기 위해).
  */
 export async function removeCategory(id: number): Promise<CategoryResult> {
-  await requireUser();
+  if ((await requireUser()).isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   if (parseId(String(id)) === null) return { ok: false, error: NOT_FOUND };
 
   const db = getDb();
@@ -176,7 +178,7 @@ export async function removeCategory(id: number): Promise<CategoryResult> {
 }
 
 export async function restoreCategory(id: number): Promise<CategoryResult> {
-  await requireUser();
+  if ((await requireUser()).isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   if (parseId(String(id)) === null) return { ok: false, error: NOT_FOUND };
 
   try {

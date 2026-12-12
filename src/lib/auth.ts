@@ -2,8 +2,10 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { anonymous } from "better-auth/plugins";
 import { isAllowedEmail } from "@/lib/allowed-user";
 import { getDb } from "@/lib/db";
+import { isDemoMode } from "@/lib/demo";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
@@ -24,8 +26,10 @@ function createAuth() {
       user: {
         create: {
           // 허용 목록에 없는 GitHub 계정은 사용자 행 자체를 만들지 못하게 막는다.
+          // 데모 모드에서만 임시 사용자(데모로 둘러보기)를 허용한다. 실제 배포에서는 익명 로그인 요청이 와도 여기서 막힌다.
           before: async (user) => {
-            if (!isAllowedEmail(user.email)) {
+            const demoUser = isDemoMode() && (user as { isAnonymous?: boolean }).isAnonymous === true;
+            if (!demoUser && !isAllowedEmail(user.email)) {
               throw new APIError("FORBIDDEN", {
                 message: "허용되지 않은 계정이에요.",
               });
@@ -37,7 +41,8 @@ function createAuth() {
     // 로그인 중 오류가 나면 로그인 화면으로 돌려보내 안내한다.
     onAPIError: { errorURL: "/login" },
     // 서버 액션에서 로그인·로그아웃 쿠키를 쓰려면 필요하다. 반드시 마지막 플러그인이어야 한다.
-    plugins: [nextCookies()],
+    // anonymous: 데모 체험용 임시 사용자. 실제 배포에서도 켜 두지만 위의 가입 전 확인이 생성을 막는다.
+    plugins: [anonymous({ emailDomainName: "demo.invalid", generateName: () => "데모 사용자" }), nextCookies()],
   });
 }
 
