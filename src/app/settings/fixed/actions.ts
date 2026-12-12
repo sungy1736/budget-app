@@ -23,6 +23,7 @@ const BAD_CATEGORY = "선택한 카테고리를 사용할 수 없어요. 다시 
 /** 고정지출이 바뀌면 달라지는 화면을 새로 그린다. */
 function refresh() {
   revalidatePath("/");
+  revalidatePath("/history");
   revalidatePath("/cards");
   revalidatePath("/settings/fixed");
 }

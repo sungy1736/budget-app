@@ -89,7 +89,7 @@ export function BudgetCard({
               <>
                 한 달 생활비는 내역에 입력한 &lsquo;{categoryName}&rsquo; {allocationCount}건의 합계예요.{" "}
                 <Link
-                  href={`/?month=${month}&category=${categoryId}`}
+                  href={`/history?month=${month}&category=${categoryId}`}
                   className="font-medium text-accent underline"
                 >
                   내역에서 보기
@@ -111,7 +111,7 @@ export function BudgetCard({
             지금까지 사용한 금액은 {formatWon(status.spent)}이에요.
           </p>
           <Link
-            href={`/?month=${month}`}
+            href={`/history?month=${month}`}
             className="mt-3 inline-block rounded-xl border border-border bg-background px-4 py-2 text-sm font-medium transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             내역에서 입력하기

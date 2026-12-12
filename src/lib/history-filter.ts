@@ -98,5 +98,5 @@ export function historyHref(month: string, filters: HistoryFilters): string {
   if (filters.account) params.set("account", filters.account);
   if (filters.route) params.set("route", filters.route);
   if (filters.q) params.set("q", filters.q);
-  return `/?${params.toString()}`;
+  return `/history?${params.toString()}`;
 }

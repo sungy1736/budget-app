@@ -51,10 +51,11 @@ export async function createTransaction(
   }
   // redirect는 예외를 던져 이후 코드를 실행하지 않으므로 그 앞에서 갱신한다.
   revalidatePath("/");
+  revalidatePath("/history");
   // 저장한 거래가 속한 기간(설정한 시작일 기준)의 내역 화면으로 이동한다.
   const user = await requireUser();
   const settings = await getPeriodSettings(user.id);
-  redirect(`/?month=${periodKeyForDate(settings, result.occurredOn)}`);
+  redirect(`/history?month=${periodKeyForDate(settings, result.occurredOn)}`);
 }
 
 /** 표 맨 위 입력 행용 상태. 저장할 때마다 saveCount가 늘어 입력 행이 비워진다. */
@@ -75,6 +76,7 @@ export async function quickAddTransaction(
     return { ...previousState, error: result.error };
   }
   revalidatePath("/");
+  revalidatePath("/history");
   return {
     error: null,
     saveCount: previousState.saveCount + 1,

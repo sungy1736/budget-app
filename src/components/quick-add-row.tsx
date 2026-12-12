@@ -110,7 +110,7 @@ export function QuickAddRow({
         <p role="status" className="mt-2 text-sm text-muted">
           {formatPeriodLabel(getPeriod(settings, savedMonth))} 거래로 저장했어요.{" "}
           <Link
-            href={`/?month=${savedMonth}`}
+            href={`/history?month=${savedMonth}`}
             className="font-medium text-accent underline"
           >
             그 달 보기

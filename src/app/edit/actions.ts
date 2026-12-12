@@ -94,9 +94,10 @@ export async function updateTransaction(
     return { error: result.error };
   }
   revalidatePath("/");
+  revalidatePath("/history");
   const user = await requireUser();
   const settings = await getPeriodSettings(user.id);
-  redirect(`/?month=${periodKeyForDate(settings, result.occurredOn)}`);
+  redirect(`/history?month=${periodKeyForDate(settings, result.occurredOn)}`);
 }
 
 export async function deleteTransaction(id: number): Promise<FormState> {
@@ -105,9 +106,10 @@ export async function deleteTransaction(id: number): Promise<FormState> {
     return { error: result.error };
   }
   revalidatePath("/");
+  revalidatePath("/history");
   const user = await requireUser();
   const settings = await getPeriodSettings(user.id);
-  redirect(`/?month=${periodKeyForDate(settings, result.occurredOn)}`);
+  redirect(`/history?month=${periodKeyForDate(settings, result.occurredOn)}`);
 }
 
 // ---- 표 안에서 줄을 바로 고칠 때(큰 화면)용: 화면을 이동하지 않고 목록만 갱신한다 ----
@@ -121,6 +123,7 @@ export async function updateTransactionInline(
     return { error: result.error };
   }
   revalidatePath("/");
+  revalidatePath("/history");
   return { error: null };
 }
 
@@ -130,5 +133,6 @@ export async function deleteTransactionInline(id: number): Promise<FormState> {
     return { error: result.error };
   }
   revalidatePath("/");
+  revalidatePath("/history");
   return { error: null };
 }

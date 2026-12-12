@@ -213,7 +213,7 @@ export function CardImport({
             {expense.status === "created"
               ? `내역에 ${cardName} ${formatMonthLabel(billingMonth)} 청구분 ${formatWon(expense.amount)}을 지출로 등록했어요(${shortDate(expense.date)}).`
               : `내역에 이미 있는 ${cardName} ${formatMonthLabel(billingMonth)} 청구분 지출의 금액을 ${formatWon(expense.amount)}으로 맞췄어요.`}{" "}
-            <Link href={`/?month=${periodKeyForDate(settings, expense.date)}`} className="font-medium text-accent hover:underline">
+            <Link href={`/history?month=${periodKeyForDate(settings, expense.date)}`} className="font-medium text-accent hover:underline">
               내역에서 보기
             </Link>
           </p>

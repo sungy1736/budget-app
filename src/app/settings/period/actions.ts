@@ -18,6 +18,7 @@ const FAILED = "저장하지 못했어요. 잠시 후 다시 시도해 주세요
 /** 기간이 바뀌면 달라지는 화면을 새로 그린다. */
 function refresh() {
   revalidatePath("/");
+  revalidatePath("/history");
   revalidatePath("/living");
   revalidatePath("/cards");
   revalidatePath("/settings/period");
