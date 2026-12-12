@@ -84,13 +84,15 @@ export async function updateFixedExpense(id: unknown, input: unknown): Promise<F
     if (value.categoryId !== null && !(await categoryAllowed(value.categoryId, existing[0].category_id))) {
       return { ok: false, error: BAD_CATEGORY };
     }
-    await getDb().query(
+    const result = await getDb().query(
       `UPDATE fixed_expenses
           SET name = $1, amount = $2, pay_method = $3, category_id = $4, account = $5,
               pay_day = $6, issuer = $7, keyword = $8
         WHERE id = $9 AND user_id = $10`,
       [value.name, value.amount, value.payMethod, value.categoryId, value.account, value.payDay, value.issuer, value.keyword, id, user.id],
     );
+    // 확인한 뒤 수정하기 전에 다른 화면에서 지웠으면 바뀐 줄이 없다.
+    if ((result.rowCount ?? 0) === 0) return { ok: false, error: NOT_FOUND };
   } catch (error) {
     console.error("고정지출 수정 실패", error);
     return { ok: false, error: FAILED };
