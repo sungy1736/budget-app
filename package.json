@@ -13,23 +13,23 @@
     "db:claim": "node --env-file=.env.local scripts/claim-legacy.mjs"
   },
   "dependencies": {
-    "better-auth": "^1.7.28",
-    "next": "16.4.6",
+    "better-auth": "^1.7.30",
+    "next": "16.5.1",
     "pg": "^8.23.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "read-excel-file": "^9.3.20",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "read-excel-file": "^9.3.26",
     "write-excel-file": "^4.1.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.5",
     "typescript": "^5"
   }
 }
