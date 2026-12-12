@@ -13,6 +13,7 @@ import { listFixedExpenses } from "@/lib/fixed-expenses";
 import { isMonth, todayInSeoul } from "@/lib/date";
 import { currentPeriodKey, getPeriod } from "@/lib/period";
 import { getPeriodSettings } from "@/lib/period-settings";
+import { listNoteOptions } from "@/lib/card-notes";
 import { requireUser } from "@/lib/session";
 
 export default function CardsPage({ searchParams }: PageProps<"/cards">) {
@@ -36,11 +37,12 @@ async function CardsContent({ searchParams }: Pick<PageProps<"/cards">, "searchP
   const month = isMonth(params.month) ? params.month : currentPeriodKey(settings, todayInSeoul());
   const period = getPeriod(settings, month);
 
-  const [transactions, totals, categories, fixedItems] = await Promise.all([
+  const [transactions, totals, categories, fixedItems, noteOptions] = await Promise.all([
     listCardTransactions(user.id, month),
     listBillingTotals(user.id),
     listCategories(),
     listFixedExpenses(user.id),
+    listNoteOptions(user.id),
   ]);
   // 고정지출(카드 결제)로 알아본 줄: 줄 id → 고정지출 이름
   const fixedNames: Record<number, string> = {};
@@ -66,7 +68,7 @@ async function CardsContent({ searchParams }: Pick<PageProps<"/cards">, "searchP
         fixed={{ count: Object.keys(fixedNames).length, total: fixedTotal }}
       />
       <CardImport categories={expenseCategories} settings={settings} />
-      <CardList key={month} month={month} transactions={transactions} fixedNames={fixedNames} />
+      <CardList key={month} month={month} transactions={transactions} fixedNames={fixedNames} noteOptions={noteOptions} />
       <CardTotals month={month} transactions={transactions} totals={totals} />
     </>
   );

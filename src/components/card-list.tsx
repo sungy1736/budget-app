@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteCardTransaction, updateCardLabel, updateCardNote, updateCardNotes } from "@/app/cards/actions";
-import { MAX_LABEL_LENGTH, NOTE_OPTIONS, NO_NOTE_LABEL } from "@/lib/card-import";
+import { MAX_LABEL_LENGTH, NO_NOTE_LABEL } from "@/lib/card-import";
 import type { CardTransaction } from "@/lib/cards";
 import { issuerName } from "@/lib/card-issuers";
 import {
@@ -41,10 +41,13 @@ const inputClass =
 function CardRow({
   item,
   fixedName,
+  noteOptions,
   selected,
   onSelect,
 }: {
   item: CardTransaction;
+  /** 설정 > 카드 비고에서 정한 선택지 */
+  noteOptions: string[];
   /** 고정지출(카드 결제)로 알아본 줄이면 그 이름 */
   fixedName?: string;
   /** 여러 줄 비고 바꾸기를 위해 골라 둔 줄인지 */
@@ -185,13 +188,13 @@ function CardRow({
             className={`${inputClass} flex-1 md:flex-none ${note === "" ? "text-muted" : ""}`}
           >
             <option value="">{NO_NOTE_LABEL}</option>
-            {NOTE_OPTIONS.map((option) => (
+            {noteOptions.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
             ))}
             {/* 선택지에 없는 예전 값은 그대로 보여 준다(다른 값으로 바꾸면 사라진다). */}
-            {note !== "" && !(NOTE_OPTIONS as readonly string[]).includes(note) && (
+            {note !== "" && !noteOptions.includes(note) && (
               <option value={note}>{note}</option>
             )}
           </select>
@@ -281,9 +284,12 @@ export function CardList({
   month,
   transactions,
   fixedNames = {},
+  noteOptions,
 }: {
   month: string;
   transactions: CardTransaction[];
+  /** 설정 > 카드 비고에서 정한 선택지 */
+  noteOptions: string[];
   /** 고정지출(카드 결제)로 알아본 줄 id → 고정지출 이름 */
   fixedNames?: Record<number, string>;
 }) {
@@ -525,7 +531,7 @@ export function CardList({
                       비고 고르기
                     </option>
                     <option value="">{NO_NOTE_LABEL}</option>
-                    {NOTE_OPTIONS.map((option) => (
+                    {noteOptions.map((option) => (
                       <option key={option} value={option}>
                         {option}
                       </option>
@@ -600,6 +606,7 @@ export function CardList({
                     <CardRow
                       item={item}
                       fixedName={fixedNames[item.id]}
+                      noteOptions={noteOptions}
                       selected={selected.has(item.id)}
                       onSelect={(checked) => toggleOne(item.id, checked)}
                     />

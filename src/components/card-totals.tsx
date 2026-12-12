@@ -87,7 +87,7 @@ export function CardTotals({
 
       <h3 className="mb-2 mt-6 flex items-baseline justify-between gap-2 text-sm font-bold">
         비고별 합계
-        {hasShared && <span className="text-xs font-normal text-muted">나 + 동생은 반반으로 나눠 더했어요</span>}
+        {hasShared && <span className="text-xs font-normal text-muted">&lsquo;A + B&rsquo; 같은 비고는 똑같이 나눠 더했어요</span>}
       </h3>
       {hasNotes ? (
         <ul aria-label="비고별 합계" className="flex flex-col gap-2.5">

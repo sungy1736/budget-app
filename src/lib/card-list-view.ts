@@ -1,5 +1,5 @@
 import { issuerName } from "@/lib/card-issuers";
-import { NOTE_SPLITS } from "@/lib/card-import";
+import { splitNote } from "@/lib/card-import";
 
 // 카드내역 목록의 필터·정렬. 한 달(청구월)의 내역은 많아야 수백 건이라 브라우저에서 바로 거른다(순수 코드).
 
@@ -199,7 +199,7 @@ export function splitAmount(amount: number, n: number): number[] {
 }
 
 /**
- * 사람별 합계. 비고가 한 사람이면 그 사람에게, 나눠 쓴 비고(NOTE_SPLITS, 예: "나 + 동생")면 반반 나눠 각자에게 더한다.
+ * 사람별 합계. 비고가 한 사람이면 그 사람에게, 나눠 쓴 비고(예: "A + B")면 똑같이 나눠 각자에게 더한다.
  * 금액이 큰 순서이고, 비고를 고르지 않은 내역은 맨 아래에 모은다. 모든 사람의 합계를 더하면 전체 금액과 같다.
  */
 export function totalsByPerson(rows: Pick<ViewRow, "note" | "amount">[]): PersonTotal[] {
@@ -212,7 +212,7 @@ export function totalsByPerson(rows: Pick<ViewRow, "note" | "amount">[]): Person
     map.set(person, entry);
   };
   for (const row of rows) {
-    const people = NOTE_SPLITS[row.note];
+    const people = splitNote(row.note);
     if (people) {
       const shares = splitAmount(row.amount, people.length);
       people.forEach((person, index) => add(person, shares[index], true));

@@ -6,9 +6,8 @@ import {
   cardKey,
   markNewRows,
   MAX_LABEL_LENGTH,
-  isNoteOption,
   MAX_IMPORT_ROWS,
-  NOTE_OPTIONS,
+  MAX_NOTE_LENGTH,
   parseImportRows,
   type ImportRow,
 } from "@/lib/card-import";
@@ -17,6 +16,7 @@ import { isMonth, isValidDate } from "@/lib/date";
 import { syncStatementExpense, type ExpenseSync, type ExpenseTarget } from "@/lib/card-expense";
 import { PG_FOREIGN_KEY_VIOLATION } from "@/lib/db";
 import { countExistingByKey, getLabelRules } from "@/lib/cards";
+import { isAllowedNote } from "@/lib/card-notes";
 import { requireUser } from "@/lib/session";
 import { parseId } from "@/lib/transaction-input";
 
@@ -27,6 +27,7 @@ import { parseId } from "@/lib/transaction-input";
 
 /** 지원하는 카드사. 카드사를 늘릴 때는 여기와 src/lib/card-parsers에 추가한다. */
 const ISSUERS = ["kb", "hyundai"] as const;
+const NOTE_NOT_ALLOWED = "설정 > 카드 비고에 있는 값만 고를 수 있어요.";
 type Issuer = (typeof ISSUERS)[number];
 
 function parseIssuer(value: unknown): Issuer | null {
@@ -50,6 +51,7 @@ function parseExpenseTarget(input: unknown): ExpenseTarget | null | "invalid" {
 /** 카드값 지출이 바뀌면 그 지출이 보이는 화면을 새로 그린다. */
 function revalidateExpensePages() {
   revalidatePath("/");
+  revalidatePath("/history");
   revalidatePath("/living");
 }
 
@@ -245,15 +247,15 @@ export async function updateCardLabel(id: number, labelInput: string): Promise<C
 }
 
 /**
- * 한 줄의 비고(카드를 쓴 사람)를 바꾼다. 선택지(NOTE_OPTIONS) 중 하나이거나 빈 값("선택없음")만 받는다.
+ * 한 줄의 비고(카드를 쓴 사람)를 바꾼다. 설정한 선택지 중 하나이거나 빈 값("선택없음")만 받는다.
  * 분류와 달리 가맹점별로 기억하지 않는다.
  */
 export async function updateCardNote(id: number, noteInput: string): Promise<CardResult> {
   const user = await requireUser();
   if (parseId(String(id)) === null) return { ok: false, error: NOT_FOUND };
   const note = typeof noteInput === "string" ? noteInput.trim() : "";
-  if (note !== "" && !isNoteOption(note)) {
-    return { ok: false, error: `비고는 ${NOTE_OPTIONS.join(", ")} 중에서 골라 주세요.` };
+  if (note.length > MAX_NOTE_LENGTH || !(await isAllowedNote(user.id, note))) {
+    return { ok: false, error: NOTE_NOT_ALLOWED };
   }
 
   try {
@@ -273,7 +275,7 @@ export async function updateCardNote(id: number, noteInput: string): Promise<Car
 export type BulkNoteResult = { ok: true; count: number } | { ok: false; error: string };
 
 /**
- * 고른 여러 줄의 비고를 한 번에 바꾼다. 선택지(NOTE_OPTIONS) 중 하나이거나 빈 값("선택없음")만 받고,
+ * 고른 여러 줄의 비고를 한 번에 바꾼다. 설정한 선택지 중 하나이거나 빈 값("선택없음")만 받고,
  * 내 줄만 바뀐다(다른 사람 줄의 id가 섞여 있어도 건너뛴다).
  */
 export async function updateCardNotes(ids: unknown, noteInput: unknown): Promise<BulkNoteResult> {
@@ -288,8 +290,8 @@ export async function updateCardNotes(ids: unknown, noteInput: unknown): Promise
     cleanIds.push(id);
   }
   const note = typeof noteInput === "string" ? noteInput.trim() : "";
-  if (note !== "" && !isNoteOption(note)) {
-    return { ok: false, error: `비고는 ${NOTE_OPTIONS.join(", ")} 중에서 골라 주세요.` };
+  if (note.length > MAX_NOTE_LENGTH || !(await isAllowedNote(user.id, note))) {
+    return { ok: false, error: NOTE_NOT_ALLOWED };
   }
 
   try {

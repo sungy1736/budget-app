@@ -10,24 +10,35 @@ export const MAX_MERCHANT_LENGTH = 100;
 export const MAX_KIND_LENGTH = 30;
 export const MAX_LABEL_LENGTH = 20;
 /**
- * 비고는 카드를 쓴 사람을 고르는 값이다. 선택지는 아래 목록이고, 고르지 않으면 빈 문자열("선택없음")이다.
- * 사람을 늘리거나 바꿀 때는 여기만 고친다(이미 저장된 다른 값은 그대로 보이고, 다른 사람으로 바꿀 때까지 유지된다).
+ * 비고는 카드를 쓴 사람을 고르는 값이다. 선택지는 사용자마다 설정 > 카드 비고에서 정하고(card_note_options),
+ * 고르지 않으면 빈 문자열("선택없음")이다. 선택지에서 지운 값도 이미 저장된 줄에는 그대로 보인다.
  */
-export const NOTE_OPTIONS = ["아빠", "엄마", "나", "동생", "나 + 동생"] as const;
+export const MAX_NOTE_OPTIONS = 20;
+export const MAX_NOTE_OPTION_LENGTH = 20;
+/** 이 글자가 들어간 비고(예: "A + B")는 여러 사람이 나눠 쓴 것으로 본다. */
+export const NOTE_SPLIT_SEPARATOR = " + ";
+
 /**
- * 여러 사람이 나눠 쓴 비고. 비고별 합계에서는 금액을 이 사람들에게 똑같이(반반) 나눠 더한다.
+ * 나눠 쓴 비고면 사람 목록을, 아니면 null. 비고별 합계에서는 금액을 이 사람들에게 똑같이 나눠 더한다.
  * 나누어떨어지지 않는 1원 단위는 앞에 적은 사람이 가져가서, 나눈 금액의 합이 원래 금액과 항상 같다.
  */
-export const NOTE_SPLITS: Readonly<Record<string, readonly string[]>> = {
-  "나 + 동생": ["나", "동생"],
-};
+export function splitNote(note: string): string[] | null {
+  if (!note.includes(NOTE_SPLIT_SEPARATOR)) return null;
+  const people = note.split(NOTE_SPLIT_SEPARATOR).map((part) => part.trim()).filter(Boolean);
+  return people.length >= 2 ? people : null;
+}
+
+/** 설정에서 추가하는 비고 선택지 이름 검증 */
+export function parseNoteOption(input: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const name = typeof input === "string" ? input.trim().replace(/\s+/g, " ") : "";
+  if (name === "") return { ok: false, error: "이름을 입력해 주세요." };
+  if (name.length > MAX_NOTE_OPTION_LENGTH) return { ok: false, error: `${MAX_NOTE_OPTION_LENGTH}자까지 쓸 수 있어요.` };
+  if (name === NO_NOTE_LABEL) return { ok: false, error: `'${NO_NOTE_LABEL}'은 이미 있는 선택지예요.` };
+  return { ok: true, value: name };
+}
 /** 비고가 비어 있을 때 화면에 보이는 이름 */
 export const NO_NOTE_LABEL = "선택없음";
 export const MAX_NOTE_LENGTH = 100;
-
-export function isNoteOption(value: unknown): value is (typeof NOTE_OPTIONS)[number] {
-  return NOTE_OPTIONS.some((option) => option === value);
-}
 
 /** 카드사 파일의 한 줄(분류를 붙이기 전) */
 export type CardRow = {
